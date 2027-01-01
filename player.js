@@ -1,18 +1,132 @@
 /*!
  * 족찌 다산본점 · 무료 클라우드 DID 공용 플레이어
  * ---------------------------------------------------------------
+ * - 구형 삼성 Tizen / WebKit 브라우저 호환: ES5 문법만 사용, URLSearchParams·fetch·Promise 없음
+ * - CSS inset 대신 top/right/bottom/left 명시(구형 브라우저에서 레이아웃 0×0 방지)
  * - 화면 구분: 주소의 ?screen=center|left|right 또는 페이지의 window.DID_SCREEN
  * - 동영상: 4:3 비율 유지(object-fit: contain), 배경 검정, 무음·자동·반복 재생
- * - 60초마다 config.json 폴링 → 버전/소스/배너 변경 시 페이드 전환
- * - 네트워크 오류 시 직전 화면·포스터 유지, 다시 연결되면 자동 복구
+ * - 포스터 JPG를 항상 먼저 띄우고, video가 실제로 재생(playing)되기 전까지 절대 가리지 않는다
+ * - 60초마다 config.json 폴링(XHR) → 버전/소스/배너 변경 시 페이드 전환
+ * - config.json·MP4 실패 시에도 기본 포스터 유지, 좌상단에 작은 오류 텍스트(디버깅용)
  * - 커서 2초 후 자동 숨김, 화면 더블클릭 = 전체화면 토글
  */
 (function () {
   'use strict';
 
-  var params = new URLSearchParams(window.location.search);
-  var SCREEN = String(params.get('screen') || window.DID_SCREEN || 'center').toLowerCase();
-  if (['center', 'left', 'right'].indexOf(SCREEN) === -1) SCREEN = 'center';
+  /* ---------- 기본값( config.json 을 읽기 전·실패해도 포스터를 즉시 띄우기 위함) ---------- */
+  var DEFAULT_SCREENS = {
+    center: { type: 'video', src: 'media/b_photo_mag_v9.mp4', poster: 'media/b_photo_mag_v9.jpg', fit: 'contain' },
+    left: { type: 'video', src: 'media/a_dark_10slides.mp4', poster: 'media/a_dark_10slides.jpg', fit: 'contain' },
+    right: { type: 'video', src: 'media/c_luxury_black_gold.mp4', poster: 'media/c_luxury_black_gold.jpg', fit: 'contain' }
+  };
+
+  /* ---------- ES5 안전 유틸 ---------- */
+  function parseQuery(search) {
+    var out = {};
+    var s = String(search || '');
+    if (s.charAt(0) === '?') s = s.substring(1);
+    if (!s) return out;
+    var parts = s.split('&');
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i]) continue;
+      var eq = parts[i].indexOf('=');
+      var k = eq === -1 ? parts[i] : parts[i].substring(0, eq);
+      var v = eq === -1 ? '' : parts[i].substring(eq + 1);
+      try { k = decodeURIComponent(k.replace(/\+/g, ' ')); } catch (e) {}
+      try { v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e2) {}
+      out[k] = v;
+    }
+    return out;
+  }
+
+  function hasClass(el, c) {
+    if (!el) return false;
+    return (' ' + el.className + ' ').indexOf(' ' + c + ' ') !== -1;
+  }
+  function addClass(el, c) {
+    if (el && !hasClass(el, c)) el.className = (el.className ? el.className + ' ' : '') + c;
+  }
+  function removeClass(el, c) {
+    if (!el) return;
+    el.className = (' ' + el.className + ' ').replace(' ' + c + ' ', ' ').replace(/^\s+|\s+$/g, '');
+  }
+
+  var passiveSupported = false;
+  try {
+    var testOpts = Object.defineProperty({}, 'passive', { get: function () { passiveSupported = true; } });
+    window.addEventListener('did-passive-test', null, testOpts);
+    window.removeEventListener('did-passive-test', null, testOpts);
+  } catch (ePassive) {}
+
+  function addEvt(target, type, fn, passive) {
+    if (!target || !target.addEventListener) return;
+    if (passive && passiveSupported) target.addEventListener(type, fn, { passive: true });
+    else target.addEventListener(type, fn, false);
+  }
+
+  var objectFitSupported = (function () {
+    try {
+      var s = document.documentElement.style;
+      return ('objectFit' in s) || ('object-fit' in s);
+    } catch (e) { return false; }
+  })();
+
+  function requestJson(url, timeoutMs, done) {
+    var xhr = null;
+    try {
+      if (window.XMLHttpRequest) xhr = new XMLHttpRequest();
+      else if (window.ActiveXObject) xhr = new ActiveXObject('Microsoft.XMLHTTP');
+    } catch (e) { xhr = null; }
+    if (!xhr) { done(new Error('XMLHttpRequest unavailable')); return; }
+
+    var finished = false;
+    var guard = null;
+    function finish(err, data) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(guard);
+      try {
+        xhr.onreadystatechange = null;
+        xhr.onload = null;
+        xhr.onerror = null;
+        xhr.ontimeout = null;
+      } catch (e) {}
+      done(err, data);
+    }
+    try {
+      xhr.open('GET', url, true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        var status = 0;
+        try { status = xhr.status; } catch (e) {}
+        if ((status >= 200 && status < 300) || (status === 0 && xhr.responseText)) {
+          var data;
+          try { data = JSON.parse(xhr.responseText); }
+          catch (e2) { finish(new Error('JSON parse error')); return; }
+          finish(null, data);
+        } else {
+          finish(new Error('HTTP ' + status));
+        }
+      };
+      xhr.onerror = function () { finish(new Error('network error')); };
+      xhr.ontimeout = function () { finish(new Error('timeout')); };
+      try { xhr.timeout = timeoutMs || 10000; } catch (e3) {}
+      // 구형 브라우저용 타임아웃 안전장치
+      guard = setTimeout(function () {
+        if (finished) return;
+        try { xhr.abort(); } catch (e4) {}
+        finish(new Error('timeout'));
+      }, (timeoutMs || 10000) + 500);
+      xhr.send(null);
+    } catch (e5) {
+      finish(e5);
+    }
+  }
+
+  /* ---------- 화면 이름 ---------- */
+  var params = parseQuery(window.location.search);
+  var SCREEN = String(params.screen || window.DID_SCREEN || 'center').toLowerCase();
+  if (SCREEN !== 'center' && SCREEN !== 'left' && SCREEN !== 'right') SCREEN = 'center';
 
   var DEFAULT_POLL_MS = 60000;
   var MIN_POLL_MS = 15000;
@@ -25,6 +139,7 @@
     pollTimer: null,
     appliedKey: '',
     front: null,
+    pending: null,
     layers: [],
     bannerKey: '',
     cursorTimer: null,
@@ -34,36 +149,84 @@
   /* ---------- 스타일 주입 (페이지에는 마크업만 있으면 됨) ---------- */
   var PLAYER_CSS = [
     'html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}',
-    '#did-stage{position:fixed;inset:0;background:#000;overflow:hidden}',
-    '.did-layer{position:absolute;inset:0;background:#000;opacity:0;transition:opacity ' + FADE_MS + 'ms ease;display:flex;align-items:center;justify-content:center}',
+    '#did-stage{position:fixed;top:0;right:0;bottom:0;left:0;background:#000;overflow:hidden}',
+    '.did-layer{position:absolute;top:0;right:0;bottom:0;left:0;background:#000;opacity:0;',
+    '  -webkit-transition:opacity ' + FADE_MS + 'ms ease;transition:opacity ' + FADE_MS + 'ms ease}',
     '.did-layer.is-active{opacity:1}',
-    '.did-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:block}',
-    '.did-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent;display:block}',
+    '.did-poster{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;',
+    '  -o-object-fit:contain;object-fit:contain;background:#000;display:block;z-index:1}',
+    '.did-video{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;',
+    '  -o-object-fit:contain;object-fit:contain;background:transparent;display:block;z-index:2;',
+    '  opacity:0;-webkit-transition:opacity 250ms ease;transition:opacity 250ms ease}',
+    '.did-video.is-playing{opacity:1}',
     '.did-video::-webkit-media-controls{display:none!important}',
     '.did-video::-webkit-media-controls-enclosure{display:none!important}',
     'body.did-hide-cursor,body.did-hide-cursor *{cursor:none!important}',
-    '.did-banner{position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;align-items:center;overflow:hidden;height:56px;',
+    '.did-banner{position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;overflow:hidden;',
+    '  height:56px;line-height:56px;white-space:nowrap;box-sizing:border-box;',
     '  font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:700;',
-    '  font-size:clamp(18px,2.2vw,30px);letter-spacing:.01em;line-height:1;pointer-events:none}',
-    '.did-banner.is-visible{display:flex}',
+    '  font-size:22px;font-size:clamp(18px,2.2vw,30px);letter-spacing:.01em;pointer-events:none}',
+    '.did-banner.is-visible{display:block}',
     '.did-banner.style-dark{background:rgba(8,8,8,.78);color:#fff}',
     '.did-banner.style-light{background:rgba(250,246,238,.9);color:#1b140d}',
     '.did-banner.style-accent{background:rgba(214,48,30,.9);color:#fff}',
-    '.did-banner-track{display:flex;white-space:nowrap;padding:0 28px;align-items:center;min-height:56px}',
-    '.did-banner:not(.is-scroll) .did-banner-track{width:100%;justify-content:center}',
+    '.did-banner-track{display:inline-block;vertical-align:top;white-space:nowrap;padding:0 28px;height:56px;line-height:56px}',
+    '.did-banner:not(.is-scroll) .did-banner-track{display:block;width:100%;padding:0 28px;text-align:center;box-sizing:border-box}',
     '.did-banner:not(.is-scroll) .did-banner-text + .did-banner-text{display:none}',
     '.did-banner:not(.is-scroll) .did-banner-text{padding-right:0}',
-    '.did-banner.is-scroll .did-banner-track{width:max-content;animation:did-marquee 24s linear infinite}',
-    '.did-banner-text{padding-right:96px}',
-    '@keyframes did-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}'
+    '.did-banner.is-scroll .did-banner-track{-webkit-animation:did-marquee 24s linear infinite;animation:did-marquee 24s linear infinite}',
+    '.did-banner-text{display:inline-block;padding-right:96px}',
+    '@-webkit-keyframes did-marquee{from{-webkit-transform:translateX(0);transform:translateX(0)}to{-webkit-transform:translateX(-50%);transform:translateX(-50%)}}',
+    '@keyframes did-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}',
+    '#did-debug{position:fixed;top:4px;left:4px;z-index:99;display:none;max-width:60%;padding:3px 6px;',
+    '  background:rgba(0,0,0,.55);color:#ffd24a;font:11px/1.35 monospace;white-space:pre-wrap;',
+    '  pointer-events:none;border-radius:3px;text-align:left}'
   ].join('\n');
 
   function injectStyle() {
     if (document.getElementById('did-player-style')) return;
     var style = document.createElement('style');
     style.id = 'did-player-style';
-    style.textContent = PLAYER_CSS;
-    document.head.appendChild(style);
+    if (style.styleSheet) style.styleSheet.cssText = PLAYER_CSS; // 아주 구형 IE 대비
+    else style.appendChild(document.createTextNode(PLAYER_CSS));
+    (document.head || document.getElementsByTagName('head')[0] || document.body).appendChild(style);
+  }
+
+  /* ---------- 디버깅용 작은 오류 텍스트 ---------- */
+  var debugEl = null;
+  var debugItems = {};
+  var debugOrder = [];
+
+  function renderDebug() {
+    if (!debugEl) return;
+    var lines = [];
+    for (var i = 0; i < debugOrder.length; i++) {
+      var k = debugOrder[i];
+      if (debugItems[k]) lines.push(debugItems[k]);
+    }
+    if (!lines.length) {
+      debugEl.style.display = 'none';
+      debugEl.textContent = '';
+    } else {
+      debugEl.textContent = lines.join('\n');
+      debugEl.style.display = 'block';
+    }
+  }
+
+  function showDebug(key, msg) {
+    try {
+      if (!debugItems[key]) debugOrder.push(key);
+      debugItems[key] = String(msg || '');
+      renderDebug();
+    } catch (e) {}
+  }
+
+  function clearDebug(key) {
+    try {
+      if (!debugItems[key]) return;
+      delete debugItems[key];
+      renderDebug();
+    } catch (e) {}
   }
 
   /* ---------- DOM 준비 ---------- */
@@ -76,6 +239,14 @@
       stage.id = 'did-stage';
       document.body.appendChild(stage);
     }
+
+    debugEl = document.getElementById('did-debug');
+    if (!debugEl) {
+      debugEl = document.createElement('div');
+      debugEl.id = 'did-debug';
+      document.body.appendChild(debugEl);
+    }
+
     bannerEl = document.getElementById('did-banner');
     if (!bannerEl) {
       bannerEl = document.createElement('div');
@@ -106,6 +277,48 @@
     return url + (url.indexOf('?') === -1 ? '?' : '&') + 'v=' + encodeURIComponent(String(version));
   }
 
+  // object-fit 미지원 구형 브라우저용 contain/cover 계산
+  function applyContain(el, nw, nh, sw, sh, fit) {
+    if (!el || !el.style) return;
+    if (!nw || !nh || fit === 'fill') {
+      el.style.left = '0px';
+      el.style.top = '0px';
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+      el.style.width = '100%';
+      el.style.height = '100%';
+      return;
+    }
+    var scale = (fit === 'cover') ? Math.max(sw / nw, sh / nh) : Math.min(sw / nw, sh / nh);
+    var w = Math.round(nw * scale);
+    var h = Math.round(nh * scale);
+    el.style.left = Math.round((sw - w) / 2) + 'px';
+    el.style.top = Math.round((sh - h) / 2) + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+  }
+
+  function layoutLayer(layer) {
+    if (objectFitSupported || !stage) return;
+    if (!layer || layer.dead) return;
+    var sw = stage.clientWidth || window.innerWidth || document.documentElement.clientWidth || 0;
+    var sh = stage.clientHeight || window.innerHeight || document.documentElement.clientHeight || 0;
+    if (!sw || !sh) return;
+    var fit = layer.cfg.fit || 'contain';
+    if (layer.img) {
+      var iw = layer.img.naturalWidth || layer.img.width || 0;
+      var ih = layer.img.naturalHeight || layer.img.height || 0;
+      if (iw && ih) applyContain(layer.img, iw, ih, sw, sh, fit);
+    }
+    if (layer.video) {
+      var vw = layer.video.videoWidth || 0;
+      var vh = layer.video.videoHeight || 0;
+      if (vw && vh) applyContain(layer.video, vw, vh, sw, sh, fit);
+    }
+  }
+
   function buildLayer(cfg, version) {
     var el = document.createElement('div');
     el.className = 'did-layer';
@@ -113,14 +326,28 @@
     var img = document.createElement('img');
     img.className = 'did-poster';
     img.alt = '';
-    img.decoding = 'async';
-    if (cfg.poster) img.src = withVersion(cfg.poster, version);
-    el.appendChild(img);
+    try { img.decoding = 'async'; } catch (eDec) {}
 
     var layer = {
       el: el, img: img, video: null, cfg: cfg, version: version,
-      attempt: 0, retryTimer: null, promoteTimer: null, promoted: false, dead: false, playTimer: null
+      attempt: 0, retryTimer: null, promoteTimer: null, promoted: false, dead: false,
+      playTimer: null, revealed: false
     };
+
+    img.onload = function () {
+      if (layer.dead) return;
+      clearDebug('poster');
+      layoutLayer(layer);
+    };
+    img.onerror = function () {
+      if (layer.dead) return;
+      // 포스터조차 없으면 video의 poster 속성/기본 배경이라도 유지
+      showDebug('poster', 'poster load fail: ' + (cfg.poster || '(none)'));
+    };
+    if (cfg.poster) {
+      img.src = withVersion(cfg.poster, version);
+    }
+    el.appendChild(img);
 
     if ((cfg.type || 'video') === 'video' && cfg.src) {
       var v = document.createElement('video');
@@ -129,29 +356,56 @@
       v.defaultMuted = true;
       v.setAttribute('muted', '');
       v.loop = true;
+      v.setAttribute('loop', '');
       v.playsInline = true;
       v.setAttribute('playsinline', '');
       v.setAttribute('webkit-playsinline', '');
       v.autoplay = true;
+      v.setAttribute('autoplay', '');
       v.preload = 'auto';
-      v.disablePictureInPicture = true;
+      try { v.disablePictureInPicture = true; } catch (ePip) {}
       v.setAttribute('disablepictureinpicture', '');
       v.controls = false;
-      if (cfg.poster) v.poster = withVersion(cfg.poster, version);
-      v.style.objectFit = cfg.fit || 'contain';
+      if (cfg.poster) v.setAttribute('poster', withVersion(cfg.poster, version));
+      try { v.style.objectFit = cfg.fit || 'contain'; } catch (eFit) {}
       layer.video = v;
 
-      v.addEventListener('loadeddata', function () { promote(layer); });
+      v.addEventListener('loadedmetadata', function () { layoutLayer(layer); });
+      v.addEventListener('loadeddata', function () { layoutLayer(layer); promote(layer); });
       v.addEventListener('canplay', function () { promote(layer); });
-      v.addEventListener('playing', function () { promote(layer); });
+      v.addEventListener('playing', function () { revealVideo(layer); });
+      v.addEventListener('timeupdate', function () {
+        if (layer.dead || layer.revealed) return;
+        try {
+          if (!v.paused && v.currentTime > 0) revealVideo(layer);
+        } catch (eT) {}
+      });
       v.addEventListener('error', function () { onVideoError(layer); });
 
       v.src = withVersion(cfg.src, version);
       el.appendChild(v);
     } else if (cfg.type === 'image' && cfg.src) {
+      img.onload = function () {
+        if (layer.dead) return;
+        clearDebug('poster');
+        layoutLayer(layer);
+        promote(layer);
+      };
+      img.onerror = function () {
+        showDebug('poster', 'image load fail: ' + cfg.src);
+      };
       img.src = withVersion(cfg.src, version);
     }
     return layer;
+  }
+
+  // video가 실제로 프레임을 그리기 시작했을 때만 포스터 위로 드러낸다
+  function revealVideo(layer) {
+    if (layer.dead || !layer.video) return;
+    layer.revealed = true;
+    addClass(layer.video, 'is-playing');
+    clearDebug('video');
+    layoutLayer(layer);
   }
 
   function startVideo(layer) {
@@ -161,16 +415,33 @@
       var p = v.play();
       if (p && typeof p.catch === 'function') {
         p.catch(function () {
-          // 자동재생이 막힌 경우: 화면을 한 번 터치/클릭하면 다시 재생 시도
+          // 자동재생이 막힌 경우: 잠시 뒤 다시 재생 시도(화면 터치/클릭 시에도 재시도)
           clearTimeout(layer.playTimer);
           layer.playTimer = setTimeout(function () {
             if (layer.dead || !layer.video) return;
-            var again = layer.video.play();
-            if (again && again.catch) again.catch(function () {});
+            try {
+              var again = layer.video.play();
+              if (again && again.catch) again.catch(function () {});
+            } catch (e) {}
           }, 1500);
         });
+      } else {
+        // 구형 브라우저는 play() 실패를 알려주지 않으므로 잠시 뒤 상태를 확인해 재시도
+        clearTimeout(layer.playTimer);
+        layer.playTimer = setTimeout(function () {
+          if (layer.dead || !layer.video) return;
+          var el = layer.video;
+          var paused = true;
+          try { paused = el.paused; } catch (e2) {}
+          if (paused) {
+            try { el.play(); } catch (e3) {}
+            if (paused && el.readyState === 0) onVideoError(layer);
+          }
+        }, 2500);
       }
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      onVideoError(layer);
+    }
   }
 
   function reloadVideo(layer) {
@@ -178,14 +449,19 @@
     if (!v || layer.dead) return;
     layer.attempt++;
     var url = withVersion(layer.cfg.src, layer.version);
-    url += (url.indexOf('?') === -1 ? '?' : '&') + 'r=' + layer.attempt + '&t=' + Date.now();
-    v.src = url;
-    try { v.load(); } catch (e) {}
+    url += (url.indexOf('?') === -1 ? '?' : '&') + 'r=' + layer.attempt + '&t=' + (new Date().getTime());
+    try { v.src = url; } catch (e) {}
+    try { v.load(); } catch (e2) {}
     startVideo(layer);
   }
 
   function onVideoError(layer) {
     if (layer.dead) return;
+    // 실패하면 영상 레이어를 숨겨 아래의 포스터가 다시 선명하게 보이게 한다
+    if (layer.video) {
+      layer.revealed = false;
+      removeClass(layer.video, 'is-playing');
+    }
     layer.attempt++;
     var delay = Math.min(15000, 3000 * layer.attempt);
     clearTimeout(layer.retryTimer);
@@ -193,6 +469,7 @@
       if (layer.dead) return;
       reloadVideo(layer);
     }, delay);
+    showDebug('video', 'video retry #' + layer.attempt + ': ' + layer.cfg.src);
     // 첫 화면부터 실패한 경우에도 검게 두지 않고 포스터를 보여 준다
     if (!state.front) promote(layer);
   }
@@ -208,12 +485,13 @@
     var old = state.front;
     state.front = layer;
     if (state.pending === layer) state.pending = null;
-    layer.el.classList.add('is-active');
+    addClass(layer.el, 'is-active');
     if (old) {
-      old.el.classList.remove('is-active');
+      removeClass(old.el, 'is-active');
       setTimeout(function () { destroyLayer(old); }, FADE_MS + 120);
     }
     if (layer.video) startVideo(layer);
+    layoutLayer(layer);
   }
 
   function destroyLayer(layer) {
@@ -227,11 +505,13 @@
       try {
         layer.video.removeAttribute('src');
         layer.video.load();
-      } catch (e) {}
+      } catch (e2) {}
     }
     if (layer.el && layer.el.parentNode) layer.el.parentNode.removeChild(layer.el);
     var idx = state.layers.indexOf(layer);
     if (idx !== -1) state.layers.splice(idx, 1);
+    if (state.front === layer) state.front = null;
+    if (state.pending === layer) state.pending = null;
   }
 
   function applyScreen(sc, version) {
@@ -263,9 +543,9 @@
   /* ---------- 하단 공지 배너 ---------- */
   function applyBanner(banner) {
     banner = banner || {};
-    var text = (typeof banner.text === 'string') ? banner.text.trim() : '';
+    var text = (typeof banner.text === 'string') ? banner.text.replace(/^\s+|\s+$/g, '') : '';
     var enabled = banner.enabled === true && text !== '';
-    var style = ['dark', 'light', 'accent'].indexOf(banner.style) >= 0 ? banner.style : 'dark';
+    var style = (banner.style === 'light' || banner.style === 'accent') ? banner.style : 'dark';
     var key = enabled ? (style + '|' + text) : 'off';
     if (key === state.bannerKey) return;
     state.bannerKey = key;
@@ -273,7 +553,7 @@
     if (!enabled) {
       bannerEl.className = 'did-banner';
       bannerEl.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('did-has-banner');
+      removeClass(document.body, 'did-has-banner');
       return;
     }
 
@@ -283,8 +563,13 @@
     if (bannerSpans[1]) bannerSpans[1].textContent = text;
 
     // 글자가 한 화면보다 길면 흐르는 티커로
-    var wide = bannerSpans[0] ? bannerSpans[0].scrollWidth > (bannerEl.clientWidth - 48) : false;
-    bannerEl.classList.toggle('is-scroll', wide);
+    var wide = false;
+    if (bannerSpans[0]) {
+      var limit = (bannerEl.clientWidth || window.innerWidth || 0) - 48;
+      wide = limit > 0 && bannerSpans[0].scrollWidth > limit;
+    }
+    if (wide) addClass(bannerEl, 'is-scroll');
+    else removeClass(bannerEl, 'is-scroll');
   }
 
   /* ---------- 설정 적용 ---------- */
@@ -318,84 +603,84 @@
     applyBanner(cfg.banner);
   }
 
-  /* ---------- 60초 폴링 ---------- */
+  /* ---------- 60초 폴링 (순수 XHR) ---------- */
   function schedulePoll() {
     clearTimeout(state.pollTimer);
     state.pollTimer = setTimeout(poll, state.pollMs);
   }
 
+  var polling = false;
   function poll() {
     clearTimeout(state.pollTimer);
-    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    var guard = setTimeout(function () { if (ctrl) ctrl.abort(); }, 10000);
-    var opts = { cache: 'no-store' };
-    if (ctrl) opts.signal = ctrl.signal;
-    if (typeof fetch !== 'function') { schedulePoll(); return; }
-
-    fetch('config.json?t=' + Date.now(), opts)
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function (cfg) {
-        clearTimeout(guard);
-        applyConfig(cfg);
-      })
-      .catch(function (err) {
-        clearTimeout(guard);
-        // 실패해도 지금 화면 그대로 유지한다
-        if (window.console && console.warn) console.warn('[DID] config.json 확인 실패 — 기존 화면 유지', err && err.message ? err.message : err);
-      })
-      .then(function () { schedulePoll(); });
+    if (polling) { schedulePoll(); return; }
+    polling = true;
+    requestJson('config.json?t=' + (new Date().getTime()), 10000, function (err, cfg) {
+      polling = false;
+      if (err) {
+        // 실패해도 지금 화면(기본 포스터 포함) 그대로 유지한다
+        showDebug('config', 'config.json fail: ' + (err.message || err));
+        if (window.console && console.warn) console.warn('[DID] config.json 확인 실패 — 기존 화면 유지', err.message || err);
+      } else {
+        clearDebug('config');
+        try { applyConfig(cfg); }
+        catch (e) { showDebug('js', 'applyConfig error: ' + (e.message || e)); }
+      }
+      schedulePoll();
+    });
   }
 
   /* ---------- 커서 자동 숨김 · 전체화면 ---------- */
   function wakeCursor() {
-    document.body.classList.remove('did-hide-cursor');
+    removeClass(document.body, 'did-hide-cursor');
     clearTimeout(state.cursorTimer);
     state.cursorTimer = setTimeout(function () {
-      document.body.classList.add('did-hide-cursor');
+      addClass(document.body, 'did-hide-cursor');
     }, CURSOR_HIDE_MS);
   }
 
   function toggleFullscreen() {
     var doc = document;
     var el = doc.documentElement;
-    if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
-      var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
-      if (req) {
-        try {
+    try {
+      if (!doc.fullscreenElement && !doc.webkitFullscreenElement && !doc.mozFullScreenElement && !doc.msFullscreenElement) {
+        var req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+        if (req) {
           var r = req.call(el);
           if (r && r.catch) r.catch(function () {});
-        } catch (e) {}
-      }
-    } else {
-      var exit = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
-      if (exit) {
-        try {
+        }
+      } else {
+        var exit = doc.exitFullscreen || doc.webkitExitFullscreen || doc.mozCancelFullScreen || doc.msExitFullscreen;
+        if (exit) {
           var x = exit.call(doc);
           if (x && x.catch) x.catch(function () {});
-        } catch (e) {}
+        }
       }
-    }
+    } catch (e) {}
   }
 
   function bindUi() {
-    document.addEventListener('mousemove', wakeCursor, { passive: true });
-    document.addEventListener('mousedown', wakeCursor, { passive: true });
-    document.addEventListener('touchstart', function () {
+    addEvt(document, 'mousemove', wakeCursor, true);
+    addEvt(document, 'mousedown', wakeCursor, true);
+    addEvt(document, 'touchstart', function () {
       wakeCursor();
       retryFrontPlay();
-    }, { passive: true });
-    document.addEventListener('click', retryFrontPlay);
-    document.addEventListener('dblclick', toggleFullscreen);
-    document.addEventListener('visibilitychange', function () {
+    }, true);
+    addEvt(document, 'click', retryFrontPlay, false);
+    addEvt(document, 'dblclick', toggleFullscreen, false);
+    addEvt(document, 'visibilitychange', function () {
       if (!document.hidden) {
         retryFrontPlay();
         poll();
       }
-    });
-    window.addEventListener('online', poll);
+    }, false);
+    addEvt(window, 'online', poll, false);
+    addEvt(window, 'resize', function () {
+      if (state.front) layoutLayer(state.front);
+      if (state.config) {
+        state.bannerKey = ''; // 배너 폭 재계산
+        applyBanner(state.config.banner);
+      }
+    }, false);
   }
 
   function retryFrontPlay() {
@@ -408,13 +693,33 @@
     ensureDom();
     bindUi();
     wakeCursor();
+
+    // config.json 을 기다리지 않고 기본 화면의 포스터를 즉시 띄운다(절대 검은 화면 없음)
+    try {
+      applyScreen(DEFAULT_SCREENS[SCREEN], '');
+    } catch (e0) {
+      showDebug('js', 'default screen error: ' + (e0.message || e0));
+    }
     poll();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
+  try {
+    window.onerror = function (msg, src, line) {
+      showDebug('js', 'ERR ' + msg + (line ? ' @' + line : ''));
+      return false;
+    };
+  } catch (eOnError) {}
+
+  try {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () {
+        try { init(); } catch (eI) { showDebug('js', 'init error: ' + (eI.message || eI)); }
+      }, false);
+    } else {
+      init();
+    }
+  } catch (eStart) {
+    try { showDebug('js', 'start error: ' + (eStart.message || eStart)); } catch (e2) {}
   }
 
   // 디버그·확인용 (앱에서는 쓰지 않음)
