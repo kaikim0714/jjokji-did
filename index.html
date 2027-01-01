@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0c0a09">
+<title>족찌 다산본점 · 무료 클라우드 DID</title>
+<style>
+  :root{
+    --bg:#0c0a09; --panel:#15110f; --panel-2:#1d1715; --line:#2e2521;
+    --text:#f5efe8; --muted:#a99c90; --accent:#ff5b35; --accent-2:#ffb454; --ok:#54d18b;
+    --radius:18px;
+    font-synthesis:none;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1200px 680px at 12% -8%, rgba(255,91,53,.20), transparent 60%),
+      radial-gradient(900px 560px at 100% 0%, rgba(255,180,84,.12), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  a{color:inherit}
+  .wrap{max-width:1240px;margin:0 auto;padding:28px 20px 64px}
+
+  header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{
+    width:54px;height:54px;border-radius:16px;flex:none;
+    background:linear-gradient(145deg,#ff7a45,#d8331c);
+    display:grid;place-items:center;font-weight:900;font-size:20px;letter-spacing:-.04em;color:#fff;
+    box-shadow:0 10px 28px -10px rgba(255,91,53,.75);
+  }
+  .brand h1{margin:0;font-size:clamp(21px,2.4vw,28px);letter-spacing:-.02em;line-height:1.2}
+  .brand p{margin:5px 0 0;color:var(--muted);font-size:14px}
+  .live{
+    display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(21,17,15,.8);font-size:13px;color:var(--muted);white-space:nowrap;
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(84,209,139,.16)}
+  .dot.err{background:#ff6b6b;box-shadow:0 0 0 4px rgba(255,107,107,.18)}
+
+  .summary{
+    display:flex;gap:10px 26px;flex-wrap:wrap;align-items:center;
+    padding:14px 18px;margin-bottom:26px;border:1px solid var(--line);border-radius:14px;
+    background:linear-gradient(180deg,rgba(29,23,21,.85),rgba(21,17,15,.85));
+    font-size:14px;color:var(--muted);
+  }
+  .summary b{color:var(--text);font-weight:700}
+  .summary .sep{width:1px;height:14px;background:var(--line)}
+
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+    display:flex;flex-direction:column;box-shadow:0 22px 50px -32px rgba(0,0,0,.9);
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px 12px}
+  .card-head .slot{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.01em}
+  .slot .tag{font-size:12px;font-weight:700;color:#fff;background:var(--accent);padding:4px 8px;border-radius:8px;letter-spacing:.02em}
+  .slot .tag.side{background:#3b312c;color:var(--accent-2)}
+  .preset{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.35}
+  .screen-box{position:relative;background:#000;aspect-ratio:4/3;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .screen-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000}
+  .card-foot{display:flex;gap:8px;flex-wrap:wrap;padding:13px 16px 15px}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:#241c19;color:var(--text);
+    padding:9px 13px;border-radius:10px;font-size:13.5px;font-weight:700;cursor:pointer;
+    text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s,transform .05s;
+    font-family:inherit;
+  }
+  .btn:hover{background:#2c221e;border-color:#453630}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:linear-gradient(145deg,#ff6a3d,#d8331c);border-color:transparent;color:#fff}
+  .btn.primary:hover{filter:brightness(1.07);background:linear-gradient(145deg,#ff6a3d,#d8331c)}
+  .btn small{font-weight:600;opacity:.8;font-size:11.5px}
+  .url{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:var(--muted);padding:0 16px 14px;word-break:break-all}
+
+  section.panel{
+    margin-top:26px;border:1px solid var(--line);border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(29,23,21,.72),rgba(21,17,15,.72));padding:22px 22px 20px;
+  }
+  section.panel h2{margin:0 0 14px;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+  section.panel h2 .ico{font-size:17px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  @media (max-width:900px){.cols{grid-template-columns:1fr}}
+  ol.steps{margin:0;padding-left:20px;display:grid;gap:9px;color:#d8cec5;font-size:14.5px;line-height:1.55}
+  ol.steps b{color:var(--text)}
+  .kbd{
+    display:inline-block;padding:2px 7px;border:1px solid #443630;border-bottom-width:2px;border-radius:6px;
+    background:#241c19;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#f5efe8;
+  }
+  code.inline{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.8px;background:#1b1513;border:1px solid var(--line);padding:1px 6px;border-radius:6px;color:#ffc48a}
+  pre{
+    margin:0;background:#100c0b;border:1px solid var(--line);border-radius:12px;padding:14px 15px;overflow:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;color:#e9ddd2;
+  }
+  .hint{color:var(--muted);font-size:13px;line-height:1.6;margin:12px 0 0}
+  table.presets{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+  table.presets td{padding:9px 8px;border-top:1px solid var(--line);vertical-align:top}
+  table.presets tr:first-child td{border-top:0}
+  table.presets td.key{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#ffc48a;white-space:nowrap}
+  table.presets td.slotc{color:var(--muted);white-space:nowrap}
+  footer.foot{margin-top:28px;color:var(--muted);font-size:12.5px;line-height:1.7;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#241c19;border:1px solid #453630;color:#f5efe8;padding:11px 16px;border-radius:12px;
+    font-size:13.5px;font-weight:700;transition:opacity .2s,transform .2s;z-index:99;box-shadow:0 18px 40px -18px #000;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">족찌</div>
+      <div>
+        <h1>족찌 다산본점 · 무료 클라우드 DID</h1>
+        <p>매장 3대 화면(가운데 · 왼쪽 · 오른쪽)에 4:3 동영상 메뉴판을 띄우는 무료 클라우드 사이니지</p>
+      </div>
+    </div>
+    <div class="live" id="live"><span class="dot" id="liveDot"></span><span id="liveText">config.json 확인 중…</span></div>
+  </header>
+
+  <div class="summary">
+    <span>설정 버전 <b id="cfgVersion">–</b></span>
+    <span class="sep"></span>
+    <span>업데이트 <b id="cfgUpdated">–</b></span>
+    <span class="sep"></span>
+    <span>화면 갱신 <b id="cfgPoll">–</b></span>
+    <span class="sep"></span>
+    <span>하단 공지 <b id="cfgBanner">–</b></span>
+    <span class="sep"></span>
+    <span id="cfgChecked">–</span>
+  </div>
+
+  <main class="grid" id="grid">
+    <article class="card" data-screen="center">
+      <div class="card-head">
+        <div>
+          <div class="slot"><span class="tag">가운데</span><span>센터 화면</span></div>
+          <div class="preset" data-preset>–</div>
+        </div>
+      </div>
+      <div class="screen-box"><iframe src="center.html" title="가운데 화면 미리보기" loading="lazy" allow="autoplay; fullscreen"></iframe></div>
+      <div class="card-foot">
+        <a class="btn primary" href="center.html" target="_blank" rel="noopener">새 창에서 열기</a>
+        <button class="btn" type="button" data-copy="center.html">주소 복사</button>
+      </div>
+      <div class="url" data-url="center.html">–</div>
+    </article>
+
+    <article class="card" data-screen="left">
+      <div class="card-head">
+        <div>
+          <div class="slot"><span class="tag side">왼쪽</span><span>사이드 · 좌</span></div>
+          <div class="preset" data-preset>–</div>
+        </div>
+      </div>
+      <div class="screen-box"><iframe src="left.html" title="왼쪽 화면 미리보기" loading="lazy" allow="autoplay; fullscreen"></iframe></div>
+      <div class="card-foot">
+        <a class="btn primary" href="left.html" target="_blank" rel="noopener">새 창에서 열기</a>
+        <button class="btn" type="button" data-copy="left.html">주소 복사</button>
+      </div>
+      <div class="url" data-url="left.html">–</div>
+    </article>
+
+    <article class="card" data-screen="right">
+      <div class="card-head">
+        <div>
+          <div class="slot"><span class="tag side">오른쪽</span><span>사이드 · 우</span></div>
+          <div class="preset" data-preset>–</div>
+        </div>
+      </div>
+      <div class="screen-box"><iframe src="right.html" title="오른쪽 화면 미리보기" loading="lazy" allow="autoplay; fullscreen"></iframe></div>
+      <div class="card-foot">
+        <a class="btn primary" href="right.html" target="_blank" rel="noopener">새 창에서 열기</a>
+        <button class="btn" type="button" data-copy="right.html">주소 복사</button>
+      </div>
+      <div class="url" data-url="right.html">–</div>
+    </article>
+  </main>
+
+  <section class="panel">
+    <h2><span class="ico">📺</span>매장 DID 기기(넥스트페이먼츠)에서 여는 방법</h2>
+    <div class="cols">
+      <ol class="steps">
+        <li>기기의 브라우저를 열고 주소창에 아래 주소를 입력합니다. 화면마다 자기 주소가 따로 있습니다.
+          <br><code class="inline" data-url="center.html">center.html</code> · <code class="inline" data-url="left.html">left.html</code> · <code class="inline" data-url="right.html">right.html</code></li>
+        <li>열리면 <b>F11</b> 키(또는 <b>화면 더블클릭</b>)로 전체화면으로 맞춥니다. 마우스 커서는 <b>2초 뒤 자동으로 사라집니다.</b></li>
+        <li>동영상은 <b>소리 없이 자동 재생 · 자동 반복</b>됩니다. 4:3 비율 그대로 가운데 정렬되고 남는 부분은 검정입니다.</li>
+        <li>그 주소를 브라우저 <b>즐겨찾기 / 시작 페이지</b>로 저장해 두면, 재부팅 후에도 매장 화면이 그대로 켜집니다.</li>
+        <li>인터넷이 잠깐 끊겨도 마지막 화면(포스터 이미지)이 남고, 연결되면 스스로 다시 재생합니다.</li>
+      </ol>
+      <div>
+        <h2 style="font-size:15px;margin:0 0 8px;color:var(--muted);font-weight:700">화면이 바뀌는 방식</h2>
+        <ol class="steps">
+          <li>매장 기기는 <b>60초마다</b> <code class="inline">config.json</code> 만 확인합니다.</li>
+          <li>설정을 바꾸면 <b>다음 확인(최대 60초 안)</b>에 기존 화면에서 새 화면으로 <b>부드럽게 페이드 전환</b>됩니다.</li>
+          <li>확인이 실패해도 지금 나오는 화면은 그대로 유지됩니다 — 화면이 꺼지거나 검게 변하지 않습니다.</li>
+        </ol>
+        <p class="hint">설정은 이 저장소의 <code class="inline">config.json</code> 하나만 고치면 3대 화면에 모두 반영됩니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="ico">🛠️</span>설정 바꾸는 방법 (<code class="inline">config.json</code>)</h2>
+    <div class="cols">
+      <div>
+        <ol class="steps">
+          <li><code class="inline">config.json</code> 의 <code class="inline">screens.center / left / right</code> 에서 원하는 <code class="inline">preset</code> 이름을 고르고, 같은 프리셋의 <code class="inline">src</code>·<code class="inline">poster</code> 를 넣습니다.</li>
+          <li><code class="inline">version</code> 을 <b>1 올립니다</b> (예: 1 → 2). <code class="inline">updatedAt</code> 도 바꿔 주면 좋습니다.</li>
+          <li>커밋 후 <code class="inline">git push</code> → GitHub Pages 반영(보통 수십 초) → 매장 화면은 60초 안에 자동 전환.</li>
+          <li>하단 공지를 띄우려면 <code class="inline">banner.enabled</code> 를 <code class="inline">true</code> 로, <code class="inline">text</code> 에 문구를, <code class="inline">style</code> 은 <code class="inline">dark</code>·<code class="inline">light</code>·<code class="inline">accent</code> 중 하나로.</li>
+        </ol>
+        <pre>{
+  "version": 2,
+  "updatedAt": "2027-01-01T15:00:00+09:00",
+  "pollSeconds": 60,
+  "screens": {
+    "center": { "preset": "center_bento_bright",
+                "type": "video",
+                "src": "media/center_bento_bright.mp4",
+                "poster": "media/center_bento_bright.png",
+                "fit": "contain" },
+    "left":   { "preset": "side_warm_hanji",  "...": "..." },
+    "right":  { "preset": "side_dark_glass",  "...": "..." }
+  },
+  "banner": { "enabled": true,
+              "text": "오늘의 공지 — 포장 주문 4,000원 할인!",
+              "style": "dark" }
+}</pre>
+      </div>
+      <div>
+        <h2 style="font-size:15px;margin:0 0 4px;color:var(--muted);font-weight:700">쓸 수 있는 프리셋 (5종)</h2>
+        <table class="presets" id="presetTable">
+          <tr><td class="key" colspan="3" style="color:var(--muted);font-family:inherit;font-size:13px">config.json 을 읽는 중…</td></tr>
+        </table>
+        <p class="hint">
+          · 가운데(4:3 메뉴판) : <b>center_dark_glass</b> · <b>center_bento_bright</b><br>
+          · 사이드(양옆 화면) : <b>side_dark_glass</b> · <b>side_warm_hanji</b> · <b>side_retro_promo</b>(4,000원 할인)<br>
+          · 모든 영상은 1440×1080(4:3) · 12~18초 · 소리 없음.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>족찌 다산본점 · 경기 남양주시 다산지금로 124-15 1층 101호 · 031-564-0050</span>
+    <span>GitHub Pages 무료 송출 · 비용 0원 · 공개 정보만 수록</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast">복사했습니다</div>
+
+<script>
+(function () {
+  'use strict';
+  var SCREEN_LABEL = { center: '가운데', left: '왼쪽', right: '오른쪽' };
+  var baseUrl = location.origin + location.pathname.replace(/index\.html?$/i, '');
+
+  function absUrl(rel) { return baseUrl + rel; }
+
+  function fmtTime(iso) {
+    if (!iso) return '–';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove('show'); }, 1800);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('복사했습니다: ' + text); }, function () { fallbackCopy(text); });
+    } else fallbackCopy(text);
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('복사했습니다: ' + text); } catch (e) { toast(text); }
+    document.body.removeChild(ta);
+  }
+
+  // 주소 표시 + 복사 버튼
+  document.querySelectorAll('[data-url]').forEach(function (el) {
+    var rel = el.getAttribute('data-url');
+    el.textContent = absUrl(rel);
+  });
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () { copyText(absUrl(btn.getAttribute('data-copy'))); });
+  });
+
+  function renderPresetTable(presets) {
+    var table = document.getElementById('presetTable');
+    var keys = Object.keys(presets || {});
+    if (!keys.length) { table.innerHTML = '<tr><td style="color:var(--muted)">프리셋이 없습니다</td></tr>'; return; }
+    table.innerHTML = '';
+    keys.forEach(function (k) {
+      var p = presets[k] || {};
+      var tr = document.createElement('tr');
+      var tdKey = document.createElement('td'); tdKey.className = 'key'; tdKey.textContent = k;
+      var tdSlot = document.createElement('td'); tdSlot.className = 'slotc'; tdSlot.textContent = p.slot === 'center' ? '가운데' : '사이드';
+      var tdLabel = document.createElement('td'); tdLabel.textContent = p.label || k;
+      tr.appendChild(tdKey); tr.appendChild(tdSlot); tr.appendChild(tdLabel);
+      table.appendChild(tr);
+    });
+  }
+
+  function applyConfig(cfg) {
+    document.getElementById('cfgVersion').textContent = 'v' + (cfg.version != null ? cfg.version : '–');
+    document.getElementById('cfgUpdated').textContent = fmtTime(cfg.updatedAt);
+    document.getElementById('cfgPoll').textContent = (cfg.pollSeconds || 60) + '초마다';
+    var b = cfg.banner || {};
+    document.getElementById('cfgBanner').textContent = (b.enabled === true && (b.text || '').trim()) ? '켜짐 · ' + String(b.text).trim() : '꺼짐';
+    document.querySelectorAll('.card').forEach(function (card) {
+      var slot = card.getAttribute('data-screen');
+      var sc = (cfg.screens || {})[slot] || {};
+      var preset = (cfg.presets || {})[sc.preset] || {};
+      var label = preset.label || sc.preset || '–';
+      card.querySelector('[data-preset]').textContent = label;
+    });
+    renderPresetTable(cfg.presets);
+    var d = new Date();
+    function p2(n) { return (n < 10 ? '0' : '') + n; }
+    document.getElementById('cfgChecked').textContent = '확인 ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+  }
+
+  function setLive(ok, text) {
+    document.getElementById('liveDot').className = 'dot' + (ok ? '' : ' err');
+    document.getElementById('liveText').textContent = text;
+  }
+
+  function loadConfig() {
+    fetch('config.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (cfg) { applyConfig(cfg); setLive(true, 'GitHub Pages 송출 정상 · config.json 연결됨'); })
+      .catch(function () { setLive(false, 'config.json을 읽지 못했습니다'); })
+      .then(function () { setTimeout(loadConfig, 30000); });
+  }
+
+  loadConfig();
+})();
+</script>
+</body>
+</html>

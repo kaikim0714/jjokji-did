@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "updatedAt": "2027-01-01T13:20:00+09:00",
+  "pollSeconds": 60,
+  "screens": {
+    "center": {
+      "preset": "center_dark_glass",
+      "type": "video",
+      "src": "media/center_dark_glass.mp4",
+      "poster": "media/center_dark_glass.png",
+      "fit": "contain"
+    },
+    "left": {
+      "preset": "side_dark_glass",
+      "type": "video",
+      "src": "media/side_dark_glass.mp4",
+      "poster": "media/side_dark_glass.png",
+      "fit": "contain"
+    },
+    "right": {
+      "preset": "side_retro_promo",
+      "type": "video",
+      "src": "media/side_retro_promo.mp4",
+      "poster": "media/side_retro_promo.png",
+      "fit": "contain"
+    }
+  },
+  "banner": {
+    "enabled": false,
+    "text": "",
+    "style": "dark"
+  },
+  "presets": {
+    "center_dark_glass": { "label": "가운데 · 다크 글래스 동영상 메뉴판", "slot": "center", "src": "media/center_dark_glass.mp4", "poster": "media/center_dark_glass.png" },
+    "center_bento_bright": { "label": "가운데 · 모던 벤토 밝은 동영상 메뉴판", "slot": "center", "src": "media/center_bento_bright.mp4", "poster": "media/center_bento_bright.png" },
+    "side_dark_glass": { "label": "사이드 · 다크 글래스 저녁 무드", "slot": "side", "src": "media/side_dark_glass.mp4", "poster": "media/side_dark_glass.png" },
+    "side_warm_hanji": { "label": "사이드 · 따뜻한 한지 정성 무드", "slot": "side", "src": "media/side_warm_hanji.mp4", "poster": "media/side_warm_hanji.png" },
+    "side_retro_promo": { "label": "사이드 · 레트로 포장 프로모션 (4,000원 할인)", "slot": "side", "src": "media/side_retro_promo.mp4", "poster": "media/side_retro_promo.png" }
+  }
+}

@@ -1,0 +1,130 @@
+# 족찌 다산본점 · 무료 클라우드 DID (GitHub Pages)
+
+매장 3대 화면(가운데 · 왼쪽 · 오른쪽)에 4:3 동영상 메뉴판을 띄우는 **비용 0원 클라우드 DID**입니다.
+GitHub Pages(공개 저장소, 무료)가 정적 파일을 24시간 송출하고, 매장 기기의 브라우저는 **60초마다 `config.json`** 을 확인해 바뀐 화면으로 부드럽게 전환합니다.
+
+- 상호: 족찌 다산본점 · 경기 남양주시 다산지금로 124-15 1층 101호 · 031-564-0050
+- 영업시간: 월~금 11:00–22:00 / 토 15:00–22:00 / 매주 일요일 휴무
+- 공개 저장소: `kaikim0714/jjokji-did`
+- 사용자: GitHub `@kaikim0714`
+
+---
+
+## 1. 매장 DID 접속 주소 (3대)
+
+| 화면 | 주소 | 기본 프리셋 |
+| --- | --- | --- |
+| 허브(미리보기) | `https://kaikim0714.github.io/jjokji-did/` | – |
+| 가운데 (센터) | `https://kaikim0714.github.io/jjokji-did/center.html` | `center_dark_glass` |
+| 왼쪽 (사이드) | `https://kaikim0714.github.io/jjokji-did/left.html` | `side_dark_glass` |
+| 오른쪽 (사이드) | `https://kaikim0714.github.io/jjokji-did/right.html` | `side_retro_promo` |
+| 설정 | `https://kaikim0714.github.io/jjokji-did/config.json` | – |
+
+`player.html?screen=center|left|right` 처럼 `?screen=` 파라미터로도 같은 플레이어를 열 수 있습니다.
+
+### 매장 DID 기기(넥스트페이먼츠)에서 여는 방법
+1. 기기의 브라우저 주소창에 화면별 주소를 입력합니다.
+2. **F11**(또는 화면 더블클릭)으로 전체화면. 마우스 커서는 2초 뒤 자동으로 숨겨집니다.
+3. 소리 없이 자동 재생 · 자동 반복됩니다. 4:3 비율은 `object-fit: contain`으로 유지되고 남는 영역은 검정(`#000`)입니다.
+4. 그 주소를 브라우저 **즐겨찾기 / 시작 페이지**로 저장해 두면 재부팅 후에도 그대로 켜집니다.
+
+---
+
+## 2. 파일 구성
+
+```
+jjokji-did/
+├── index.html        # 3대 미리보기 · 링크 허브 (현재 config 버전/업데이트 시각, 프리셋 목록, 사용법)
+├── center.html       # 가운데 화면 전용 (초경량) — player.js 를 screen=center 로 실행
+├── left.html         # 왼쪽 화면 전용
+├── right.html        # 오른쪽 화면 전용
+├── player.js         # 공용 플레이어 (폴링·페이드 전환·배너·오류 복구·커서 숨김·전체화면)
+├── config.json       # 화면 구성 · 폴링 주기 · 하단 공지 배너 · 프리셋 정의
+├── media/            # 4:3 MP4 5종 + 미리보기 PNG 5종
+└── README.md         # 이 문서
+```
+
+### media/ 목록 (모두 1440×1080 · 4:3 · 30fps · H.264 · 오디오 없음)
+
+| 파일 | 용도 | 길이 | 크기 |
+| --- | --- | --- | --- |
+| `center_dark_glass.mp4` (+ `.png`) | 가운데 · 다크 글래스 동영상 메뉴판 | 13.2초 | 2.7MB |
+| `center_bento_bright.mp4` (+ `.png`) | 가운데 · 모던 벤토 밝은 동영상 메뉴판 | 18.1초 | 2.2MB |
+| `side_dark_glass.mp4` (+ `.png`) | 사이드 · 다크 글래스 저녁 무드 | 12.0초 | 6.5MB |
+| `side_warm_hanji.mp4` (+ `.png`) | 사이드 · 따뜻한 한지 정성 무드 | 12.0초 | 6.2MB |
+| `side_retro_promo.mp4` (+ `.png`) | 사이드 · 레트로 포장 프로모션 (4,000원 할인) | 12.0초 | 7.6MB |
+
+원본 소스:
+- 가운데 메뉴판: `downloads/jjokji-menu-did-4x3-2027-01-01/` (`did_01_dark_glass_4x3.mp4`, `did_02_bento_bright_4x3.mp4`)
+- 사이드 3종: `downloads/jjokji-did-side-proposals-2027-01-01/` (`side_proposal_01_dark_glass.mp4`, `side_proposal_02_warm_hanji.mp4`, `side_proposal_03_retro_promo.mp4`)
+- 배포용 로컬 사본: `downloads/jjokji-did-cloud/`
+- 작업 저장소(git): `work/jjokji-did-repo/`
+
+---
+
+## 3. 동작 방식 (`player.js`)
+
+- **화면 구분**: `?screen=center|left|right` 또는 페이지의 `window.DID_SCREEN`.
+- **재생**: `<video muted loop playsinline autoplay>` · `object-fit: contain` · 배경 `#000`.
+- **60초 폴링**: `config.json?t=<timestamp>` (`cache: "no-store"`)을 `pollSeconds`(기본 60초)마다 확인.
+  - `version` 이 바뀌거나 해당 화면의 `src`·`poster`·`fit`, 또는 `banner` 가 바뀌면 새 레이어를 만들어 **페이드 전환(0.6초)** 후 이전 레이어를 제거.
+  - 버전이 바뀌면 `?v=<version>` 을 붙여 CDN 캐시를 우회하고 새 파일을 받습니다.
+  - 확인에 실패하면(오프라인 등) **지금 화면을 그대로 유지** — 꺼지거나 검게 변하지 않음.
+- **오류 복구**: 영상 로드 실패 시 포스터 이미지를 유지하고 3초 → 6초 → … 최대 15초 간격으로 자동 재시도. 첫 로드부터 실패해도 포스터가 바로 보입니다.
+- **하단 공지 배너**: `banner.enabled === true` 이고 `banner.text` 가 있을 때만 표시. `style` 은 `dark` / `light` / `accent`. 문구가 한 화면보다 길면 자동으로 흐르는 티커.
+- **커서·전체화면**: 마우스 2초 정지 시 커서 숨김, 화면 더블클릭으로 전체화면 토글.
+
+---
+
+## 4. 설정 바꾸기 — `config.json` 만 고치면 됩니다
+
+`config.json` 의 `screens.center / left / right` 에서 원하는 프리셋을 지정하고 `version` 을 1 올린 뒤 커밋·푸시하면, 매장 화면이 **최대 60초 안에** 자동으로 페이드 전환됩니다.
+
+```json
+{
+  "version": 2,
+  "updatedAt": "2027-01-01T15:00:00+09:00",
+  "pollSeconds": 60,
+  "screens": {
+    "center": { "preset": "center_bento_bright", "type": "video",
+                "src": "media/center_bento_bright.mp4", "poster": "media/center_bento_bright.png", "fit": "contain" },
+    "left":   { "preset": "side_warm_hanji", "type": "video",
+                "src": "media/side_warm_hanji.mp4", "poster": "media/side_warm_hanji.png", "fit": "contain" },
+    "right":  { "preset": "side_dark_glass", "type": "video",
+                "src": "media/side_dark_glass.mp4", "poster": "media/side_dark_glass.png", "fit": "contain" }
+  },
+  "banner": { "enabled": true, "text": "오늘의 공지 — 포장 주문 4,000원 할인!", "style": "dark" }
+}
+```
+
+### 프리셋 5종
+
+| preset | 슬롯 | 설명 | 파일 |
+| --- | --- | --- | --- |
+| `center_dark_glass` | center | 가운데 · 다크 글래스 동영상 메뉴판 | `media/center_dark_glass.mp4` |
+| `center_bento_bright` | center | 가운데 · 모던 벤토 밝은 동영상 메뉴판 | `media/center_bento_bright.mp4` |
+| `side_dark_glass` | side | 사이드 · 다크 글래스 저녁 무드 | `media/side_dark_glass.mp4` |
+| `side_warm_hanji` | side | 사이드 · 따뜻한 한지 정성 무드 | `media/side_warm_hanji.mp4` |
+| `side_retro_promo` | side | 사이드 · 레트로 포장 프로모션 (4,000원 할인) | `media/side_retro_promo.mp4` |
+
+- `fit`: `contain`(기본, 전체 보임) · `cover`(가득 채움, 가장자리 잘림)
+- `pollSeconds`: 기본 60초 (최소 15초)
+- `banner.style`: `dark` · `light` · `accent`
+- 새 영상을 추가하려면 `media/` 에 mp4·png 를 넣고 `presets` 와 `screens` 에 항목을 추가합니다.
+
+### 변경 반영 순서
+```bash
+cd work/jjokji-did-repo
+# config.json 수정 (version +1, updatedAt 갱신)
+git add config.json && git commit -m "config: 가운데 화면을 center_bento_bright 로 변경 (v2)" && git push
+# GitHub Pages 반영(보통 수십 초) 후 매장 기기는 60초 안에 자동 전환
+```
+
+---
+
+## 5. 배포 정보
+
+- 저장소: `kaikim0714/jjokji-did` (Public)
+- 브랜치: `main` / 루트(`/`)를 GitHub Pages 소스로 사용
+- 배포: GitHub Pages 정적 호스팅(무료). 빌드 과정 없음.
+- 민감정보 없음: 상호·영업시간·휴무·주소·가게 전화(031-564-0050)·공개 메뉴/프로모션 영상만 포함. API 토큰·비밀번호·개인 연락처·매출 데이터·내부 메모는 넣지 않습니다.
