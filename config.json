@@ -1,13 +1,13 @@
 {
-  "version": 1,
-  "updatedAt": "2027-01-01T13:20:00+09:00",
+  "version": 2,
+  "updatedAt": "2027-01-01T15:44:00+09:00",
   "pollSeconds": 60,
   "screens": {
     "center": {
-      "preset": "center_dark_glass",
+      "preset": "center_bento_bright",
       "type": "video",
-      "src": "media/center_dark_glass.mp4",
-      "poster": "media/center_dark_glass.png",
+      "src": "media/center_bento_bright.mp4",
+      "poster": "media/center_bento_bright.png",
       "fit": "contain"
     },
     "left": {
@@ -26,8 +26,8 @@
     }
   },
   "banner": {
-    "enabled": false,
-    "text": "",
+    "enabled": true,
+    "text": "테스트 공지 — 실시간 원격 화면 전환 성공!",
     "style": "dark"
   },
   "presets": {
