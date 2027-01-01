@@ -40,7 +40,7 @@ jjokji-did/
 ├── right.html        # 오른쪽 화면 전용
 ├── player.js         # 공용 플레이어 (폴링·페이드 전환·배너·오류 복구·커서 숨김·전체화면)
 ├── config.json       # 화면 구성 · 폴링 주기 · 하단 공지 배너 · 프리셋 정의
-├── media/            # 4:3 MP4 9종 + 미리보기 PNG 5종 · JPG 4종
+├── media/            # 4:3 MP4 10종 + 미리보기 PNG 5종 · JPG 5종
 └── README.md         # 이 문서
 ```
 
@@ -49,6 +49,7 @@ jjokji-did/
 | 파일 | 용도 | 길이 | 크기 |
 | --- | --- | --- | --- |
 | `b_photo_mag_v9.mp4` (+ `.jpg`) | 가운데 · B 포토 매거진 v9 (최종) | 10.1초 | 1.9MB |
+| `b_photo_mag_v9_dark.mp4` (+ `.jpg`) | 가운데 · B 포토 매거진 v9 다크 | 10.1초 | 1.9MB |
 | `b_photo_mag_v8.mp4` (+ `.jpg`) | 가운데 · B 포토 매거진 v8 (이전) | 10.1초 | 1.9MB |
 | `center_dark_glass.mp4` (+ `.png`) | 가운데 · 다크 글래스 동영상 메뉴판 | 13.2초 | 2.7MB |
 | `center_bento_bright.mp4` (+ `.png`) | 가운데 · 모던 벤토 밝은 동영상 메뉴판 | 18.1초 | 2.2MB |
@@ -61,7 +62,7 @@ jjokji-did/
 원본 소스:
 - A DID 다크 10장: `downloads/jjokji-did-a-dark-10slides-2027-01-01/` (`did_a_dark_10slides_4x3.mp4`, 포스터는 `slide_01.png`에서 변환)
 - C DID 블랙&골드: `downloads/jjokji-did-c-luxury-2027-01-01/` (`did_c_luxury_4x3.mp4`, 포스터는 `did_c_luxury_4x3_preview.png`에서 변환)
-- 가운데 메뉴판: `downloads/jjokji-menu-did-4x3-2027-01-01/` (`did_01_photo_mag_4x3_v9.mp4`, `did_01_photo_mag_4x3_v8.mp4`, `did_01_dark_glass_4x3.mp4`, `did_02_bento_bright_4x3.mp4`)
+- 가운데 메뉴판: `downloads/jjokji-menu-did-4x3-2027-01-01/` (`did_01_photo_mag_4x3_v9.mp4`, `did_01_photo_mag_4x3_v9_dark.mp4`, `did_01_photo_mag_4x3_v8.mp4`, `did_01_dark_glass_4x3.mp4`, `did_02_bento_bright_4x3.mp4`)
 - 사이드 3종: `downloads/jjokji-did-side-proposals-2027-01-01/` (`side_proposal_01_dark_glass.mp4`, `side_proposal_02_warm_hanji.mp4`, `side_proposal_03_retro_promo.mp4`)
 - 배포용 로컬 사본: `downloads/jjokji-did-cloud/`
 - 작업 저장소(git): `work/jjokji-did-repo/`
@@ -103,11 +104,12 @@ jjokji-did/
 }
 ```
 
-### 프리셋 9종
+### 프리셋 10종
 
 | preset | 슬롯 | 설명 | 파일 |
 | --- | --- | --- | --- |
 | `b_photo_mag_v9` | center | 가운데 · B 포토 매거진 v9 (최종) | `media/b_photo_mag_v9.mp4` |
+| `b_photo_mag_v9_dark` | center | 가운데 · B 포토 매거진 v9 다크 | `media/b_photo_mag_v9_dark.mp4` |
 | `b_photo_mag_v8` | center | 가운데 · B 포토 매거진 v8 (이전) | `media/b_photo_mag_v8.mp4` |
 | `center_dark_glass` | center | 가운데 · 다크 글래스 동영상 메뉴판 | `media/center_dark_glass.mp4` |
 | `center_bento_bright` | center | 가운데 · 모던 벤토 밝은 동영상 메뉴판 | `media/center_bento_bright.mp4` |
