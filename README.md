@@ -1,6 +1,7 @@
 # 족찌 다산본점 · 무료 클라우드 DID (GitHub Pages)
 
-매장 3대 화면(가운데 · 왼쪽 · 오른쪽)에 4:3 동영상 메뉴판을 띄우는 **비용 0원 클라우드 DID**입니다.
+매장 3대 화면(가운데 · 왼쪽 · 오른쪽)에 동영상 메뉴판을 띄우는 **비용 0원 클라우드 DID**입니다.
+가운데 B DID 메뉴판은 매장 TV(1920×1080 · 16:9)에 꽉 차게 나오는 **16:9 풀와이드 v9(밝은·다크)** 가 기본이고, 사이드 A·C 와 이전 B 버전은 4:3(1440×1080)입니다.
 GitHub Pages(공개 저장소, 무료)가 정적 파일을 24시간 송출하고, 매장 기기의 브라우저는 **60초마다 `config.json`** 을 확인해 바뀐 화면으로 부드럽게 전환합니다.
 
 - 상호: 족찌 다산본점 · 경기 남양주시 다산지금로 124-15 1층 101호 · 031-564-0050
@@ -15,7 +16,7 @@ GitHub Pages(공개 저장소, 무료)가 정적 파일을 24시간 송출하고
 | 화면 | 주소 | 기본 프리셋 |
 | --- | --- | --- |
 | 허브(미리보기) | `https://kaikim0714.github.io/jjokji-did/` | – |
-| 가운데 (센터) | `https://kaikim0714.github.io/jjokji-did/center.html` | `b_photo_mag_v9` |
+| 가운데 (센터) | `https://kaikim0714.github.io/jjokji-did/center.html` | `b_v9_dark_16x9` (16:9 풀와이드 다크) |
 | 왼쪽 (사이드) | `https://kaikim0714.github.io/jjokji-did/left.html` | `a_dark_10slides` |
 | 오른쪽 (사이드) | `https://kaikim0714.github.io/jjokji-did/right.html` | `c_luxury_black_gold` |
 | 설정 | `https://kaikim0714.github.io/jjokji-did/config.json` | – |
@@ -25,7 +26,7 @@ GitHub Pages(공개 저장소, 무료)가 정적 파일을 24시간 송출하고
 ### 매장 DID 기기(넥스트페이먼츠)에서 여는 방법
 1. 기기의 브라우저 주소창에 화면별 주소를 입력합니다.
 2. **F11**(또는 화면 더블클릭)으로 전체화면. 마우스 커서는 2초 뒤 자동으로 숨겨집니다.
-3. 소리 없이 자동 재생 · 자동 반복됩니다. 4:3 비율은 `object-fit: contain`으로 유지되고 남는 영역은 검정(`#000`)입니다.
+3. 소리 없이 자동 재생 · 자동 반복됩니다. 영상 비율은 `object-fit: contain`으로 유지됩니다 — 16:9 가운데 메뉴판은 16:9 TV에 좌우 검정 여백 없이 꽉 차고, 4:3 사이드 영상은 좌우에 검정(`#000`) 여백이 생깁니다.
 4. 그 주소를 브라우저 **즐겨찾기 / 시작 페이지**로 저장해 두면 재부팅 후에도 그대로 켜집니다.
 
 ---
@@ -40,14 +41,16 @@ jjokji-did/
 ├── right.html        # 오른쪽 화면 전용
 ├── player.js         # 공용 플레이어 (폴링·페이드 전환·배너·오류 복구·커서 숨김·전체화면)
 ├── config.json       # 화면 구성 · 폴링 주기 · 하단 공지 배너 · 프리셋 정의
-├── media/            # 4:3 MP4 10종 + 미리보기 PNG 5종 · JPG 5종
+├── media/            # MP4 12종(가운데 16:9 2종 + 4:3 10종) + 미리보기 PNG 5종 · JPG 7종
 └── README.md         # 이 문서
 ```
 
-### media/ 목록 (모두 1440×1080 · 4:3 · 30fps · H.264 · 오디오 없음)
+### media/ 목록 (30fps · H.264 · 오디오 없음 / 가운데 B v9 16:9 2종은 **1920×1080 · 16:9 · High@L4.0 · bt709**, 나머지는 1440×1080 · 4:3)
 
 | 파일 | 용도 | 길이 | 크기 |
 | --- | --- | --- | --- |
+| `b_v9_dark_16x9.mp4` (+ `.jpg`) | 가운데 · **B 포토 매거진 v9 16:9 다크 (최종·기본)** | 10.1초 | 5.8MB |
+| `b_v9_bright_16x9.mp4` (+ `.jpg`) | 가운데 · B 포토 매거진 v9 16:9 밝은 | 10.1초 | 5.7MB |
 | `b_photo_mag_v9.mp4` (+ `.jpg`) | 가운데 · B 포토 매거진 v9 (최종) | 10.1초 | 1.9MB |
 | `b_photo_mag_v9_dark.mp4` (+ `.jpg`) | 가운데 · B 포토 매거진 v9 다크 | 10.1초 | 1.9MB |
 | `b_photo_mag_v8.mp4` (+ `.jpg`) | 가운데 · B 포토 매거진 v8 (이전) | 10.1초 | 1.9MB |
@@ -62,7 +65,8 @@ jjokji-did/
 원본 소스:
 - A DID 다크 10장: `downloads/jjokji-did-a-dark-10slides-2027-01-01/` (`did_a_dark_10slides_4x3.mp4`, 포스터는 `slide_01.png`에서 변환)
 - C DID 블랙&골드: `downloads/jjokji-did-c-luxury-2027-01-01/` (`did_c_luxury_4x3.mp4`, 포스터는 `did_c_luxury_4x3_preview.png`에서 변환)
-- 가운데 메뉴판: `downloads/jjokji-menu-did-4x3-2027-01-01/` (`did_01_photo_mag_4x3_v9.mp4`, `did_01_photo_mag_4x3_v9_dark.mp4`, `did_01_photo_mag_4x3_v8.mp4`, `did_01_dark_glass_4x3.mp4`, `did_02_bento_bright_4x3.mp4`)
+- 가운데 메뉴판(16:9 풀와이드 최종): `downloads/jjokji-menu-did-16x9-2027-01-01/` (`did_b_v9_dark_16x9.mp4`, `did_b_v9_bright_16x9.mp4`) · 소스 HTML/스크립트 `work/menu-did-16x9/`
+- 가운데 메뉴판(4:3 이전): `downloads/jjokji-menu-did-4x3-2027-01-01/` (`did_01_photo_mag_4x3_v9.mp4`, `did_01_photo_mag_4x3_v9_dark.mp4`, `did_01_photo_mag_4x3_v8.mp4`, `did_01_dark_glass_4x3.mp4`, `did_02_bento_bright_4x3.mp4`)
 - 사이드 3종: `downloads/jjokji-did-side-proposals-2027-01-01/` (`side_proposal_01_dark_glass.mp4`, `side_proposal_02_warm_hanji.mp4`, `side_proposal_03_retro_promo.mp4`)
 - 배포용 로컬 사본: `downloads/jjokji-did-cloud/`
 - 작업 저장소(git): `work/jjokji-did-repo/`
@@ -104,13 +108,15 @@ jjokji-did/
 }
 ```
 
-### 프리셋 10종
+### 프리셋 12종
 
 | preset | 슬롯 | 설명 | 파일 |
 | --- | --- | --- | --- |
-| `b_photo_mag_v9` | center | 가운데 · B 포토 매거진 v9 (최종) | `media/b_photo_mag_v9.mp4` |
-| `b_photo_mag_v9_dark` | center | 가운데 · B 포토 매거진 v9 다크 | `media/b_photo_mag_v9_dark.mp4` |
-| `b_photo_mag_v8` | center | 가운데 · B 포토 매거진 v8 (이전) | `media/b_photo_mag_v8.mp4` |
+| `b_v9_dark_16x9` | center | 가운데 · B 포토 매거진 v9 16:9 다크 (최종·기본) | `media/b_v9_dark_16x9.mp4` |
+| `b_v9_bright_16x9` | center | 가운데 · B 포토 매거진 v9 16:9 밝은 (풀와이드) | `media/b_v9_bright_16x9.mp4` |
+| `b_photo_mag_v9` | center | 가운데 · B 포토 매거진 v9 4:3 (이전) | `media/b_photo_mag_v9.mp4` |
+| `b_photo_mag_v9_dark` | center | 가운데 · B 포토 매거진 v9 다크 4:3 (이전) | `media/b_photo_mag_v9_dark.mp4` |
+| `b_photo_mag_v8` | center | 가운데 · B 포토 매거진 v8 (이전·4:3) | `media/b_photo_mag_v8.mp4` |
 | `center_dark_glass` | center | 가운데 · 다크 글래스 동영상 메뉴판 | `media/center_dark_glass.mp4` |
 | `center_bento_bright` | center | 가운데 · 모던 벤토 밝은 동영상 메뉴판 | `media/center_bento_bright.mp4` |
 | `side_dark_glass` | side | 사이드 · 다크 글래스 저녁 무드 | `media/side_dark_glass.mp4` |

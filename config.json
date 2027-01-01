@@ -1,13 +1,13 @@
 {
-  "version": 7,
-  "updatedAt": "2027-01-01T17:30:00+09:00",
+  "version": 8,
+  "updatedAt": "2027-01-01T18:26:00+09:00",
   "pollSeconds": 60,
   "screens": {
     "center": {
-      "preset": "b_photo_mag_v9",
+      "preset": "b_v9_dark_16x9",
       "type": "video",
-      "src": "media/b_photo_mag_v9.mp4",
-      "poster": "media/b_photo_mag_v9.jpg",
+      "src": "media/b_v9_dark_16x9.mp4",
+      "poster": "media/b_v9_dark_16x9.jpg",
       "fit": "contain"
     },
     "left": {
@@ -38,8 +38,10 @@
     "side_retro_promo": { "label": "사이드 · 레트로 포장 프로모션 (4,000원 할인)", "slot": "side", "src": "media/side_retro_promo.mp4", "poster": "media/side_retro_promo.png" },
     "a_dark_10slides": { "label": "사이드 · A 다크 10장 (갓 삶은 족발~메뉴·영업안내)", "slot": "side", "src": "media/a_dark_10slides.mp4", "poster": "media/a_dark_10slides.jpg" },
     "c_luxury_black_gold": { "label": "사이드 · C 블랙&골드 고급형 (포장 4,000원 할인)", "slot": "side", "src": "media/c_luxury_black_gold.mp4", "poster": "media/c_luxury_black_gold.jpg" },
-    "b_photo_mag_v8": { "label": "가운데 · B 포토 매거진 v8 (이전)", "slot": "center", "src": "media/b_photo_mag_v8.mp4", "poster": "media/b_photo_mag_v8.jpg" },
-    "b_photo_mag_v9": { "label": "가운데 · B 포토 매거진 v9 (최종)", "slot": "center", "src": "media/b_photo_mag_v9.mp4", "poster": "media/b_photo_mag_v9.jpg" },
-    "b_photo_mag_v9_dark": { "label": "가운데 · B 포토 매거진 v9 다크", "slot": "center", "src": "media/b_photo_mag_v9_dark.mp4", "poster": "media/b_photo_mag_v9_dark.jpg" }
+    "b_photo_mag_v8": { "label": "가운데 · B 포토 매거진 v8 (이전·4:3)", "slot": "center", "src": "media/b_photo_mag_v8.mp4", "poster": "media/b_photo_mag_v8.jpg" },
+    "b_photo_mag_v9": { "label": "가운데 · B 포토 매거진 v9 4:3 (이전)", "slot": "center", "src": "media/b_photo_mag_v9.mp4", "poster": "media/b_photo_mag_v9.jpg" },
+    "b_photo_mag_v9_dark": { "label": "가운데 · B 포토 매거진 v9 다크 4:3 (이전)", "slot": "center", "src": "media/b_photo_mag_v9_dark.mp4", "poster": "media/b_photo_mag_v9_dark.jpg" },
+    "b_v9_bright_16x9": { "label": "가운데 · B 포토 매거진 v9 16:9 밝은 (풀와이드)", "slot": "center", "src": "media/b_v9_bright_16x9.mp4", "poster": "media/b_v9_bright_16x9.jpg" },
+    "b_v9_dark_16x9": { "label": "가운데 · B 포토 매거진 v9 16:9 다크 (최종·기본)", "slot": "center", "src": "media/b_v9_dark_16x9.mp4", "poster": "media/b_v9_dark_16x9.jpg" }
   }
 }
