@@ -15,7 +15,7 @@ GitHub Pages(공개 저장소, 무료)가 정적 파일을 24시간 송출하고
 | 화면 | 주소 | 기본 프리셋 |
 | --- | --- | --- |
 | 허브(미리보기) | `https://kaikim0714.github.io/jjokji-did/` | – |
-| 가운데 (센터) | `https://kaikim0714.github.io/jjokji-did/center.html` | `center_dark_glass` |
+| 가운데 (센터) | `https://kaikim0714.github.io/jjokji-did/center.html` | `b_photo_mag_v8` |
 | 왼쪽 (사이드) | `https://kaikim0714.github.io/jjokji-did/left.html` | `a_dark_10slides` |
 | 오른쪽 (사이드) | `https://kaikim0714.github.io/jjokji-did/right.html` | `c_luxury_black_gold` |
 | 설정 | `https://kaikim0714.github.io/jjokji-did/config.json` | – |
@@ -40,7 +40,7 @@ jjokji-did/
 ├── right.html        # 오른쪽 화면 전용
 ├── player.js         # 공용 플레이어 (폴링·페이드 전환·배너·오류 복구·커서 숨김·전체화면)
 ├── config.json       # 화면 구성 · 폴링 주기 · 하단 공지 배너 · 프리셋 정의
-├── media/            # 4:3 MP4 7종 + 미리보기 PNG 5종 · JPG 2종
+├── media/            # 4:3 MP4 8종 + 미리보기 PNG 5종 · JPG 3종
 └── README.md         # 이 문서
 ```
 
@@ -48,6 +48,7 @@ jjokji-did/
 
 | 파일 | 용도 | 길이 | 크기 |
 | --- | --- | --- | --- |
+| `b_photo_mag_v8.mp4` (+ `.jpg`) | 가운데 · B 포토 매거진 v8 (최신) | 10.1초 | 1.8MB |
 | `center_dark_glass.mp4` (+ `.png`) | 가운데 · 다크 글래스 동영상 메뉴판 | 13.2초 | 2.7MB |
 | `center_bento_bright.mp4` (+ `.png`) | 가운데 · 모던 벤토 밝은 동영상 메뉴판 | 18.1초 | 2.2MB |
 | `side_dark_glass.mp4` (+ `.png`) | 사이드 · 다크 글래스 저녁 무드 | 12.0초 | 6.5MB |
@@ -59,7 +60,7 @@ jjokji-did/
 원본 소스:
 - A DID 다크 10장: `downloads/jjokji-did-a-dark-10slides-2027-01-01/` (`did_a_dark_10slides_4x3.mp4`, 포스터는 `slide_01.png`에서 변환)
 - C DID 블랙&골드: `downloads/jjokji-did-c-luxury-2027-01-01/` (`did_c_luxury_4x3.mp4`, 포스터는 `did_c_luxury_4x3_preview.png`에서 변환)
-- 가운데 메뉴판: `downloads/jjokji-menu-did-4x3-2027-01-01/` (`did_01_dark_glass_4x3.mp4`, `did_02_bento_bright_4x3.mp4`)
+- 가운데 메뉴판: `downloads/jjokji-menu-did-4x3-2027-01-01/` (`did_01_photo_mag_4x3_v8.mp4`, `did_01_dark_glass_4x3.mp4`, `did_02_bento_bright_4x3.mp4`)
 - 사이드 3종: `downloads/jjokji-did-side-proposals-2027-01-01/` (`side_proposal_01_dark_glass.mp4`, `side_proposal_02_warm_hanji.mp4`, `side_proposal_03_retro_promo.mp4`)
 - 배포용 로컬 사본: `downloads/jjokji-did-cloud/`
 - 작업 저장소(git): `work/jjokji-did-repo/`
@@ -101,10 +102,11 @@ jjokji-did/
 }
 ```
 
-### 프리셋 7종
+### 프리셋 8종
 
 | preset | 슬롯 | 설명 | 파일 |
 | --- | --- | --- | --- |
+| `b_photo_mag_v8` | center | 가운데 · B 포토 매거진 v8 (최신) | `media/b_photo_mag_v8.mp4` |
 | `center_dark_glass` | center | 가운데 · 다크 글래스 동영상 메뉴판 | `media/center_dark_glass.mp4` |
 | `center_bento_bright` | center | 가운데 · 모던 벤토 밝은 동영상 메뉴판 | `media/center_bento_bright.mp4` |
 | `side_dark_glass` | side | 사이드 · 다크 글래스 저녁 무드 | `media/side_dark_glass.mp4` |
