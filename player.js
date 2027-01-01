@@ -4,7 +4,7 @@
  * - 구형 삼성 Tizen / WebKit 브라우저 호환: ES5 문법만 사용, URLSearchParams·fetch·Promise 없음
  * - CSS inset 대신 top/right/bottom/left 명시(구형 브라우저에서 레이아웃 0×0 방지)
  * - 화면 구분: 주소의 ?screen=center|left|right 또는 페이지의 window.DID_SCREEN
- * - 동영상: 원본 비율 유지(object-fit: contain — 16:9 가운데 메뉴판은 풀와이드, 4:3 사이드는 좌우 여백), 배경 검정, 무음·자동·반복 재생
+ * - 동영상: 원본 비율 유지(object-fit: contain — A·B·C 16:9 화면은 풀와이드, 4:3 이전 화면은 좌우 여백), 배경 검정, 무음·자동·반복 재생
  * - 포스터 JPG를 항상 먼저 띄우고, video가 실제로 재생(playing)되기 전까지 절대 가리지 않는다
  * - 60초마다 config.json 폴링(XHR) → 버전/소스/배너 변경 시 페이드 전환
  * - config.json·MP4 실패 시에도 기본 포스터 유지, 좌상단에 작은 오류 텍스트(디버깅용)
@@ -16,8 +16,8 @@
   /* ---------- 기본값( config.json 을 읽기 전·실패해도 포스터를 즉시 띄우기 위함) ---------- */
   var DEFAULT_SCREENS = {
     center: { type: 'video', src: 'media/b_v9_dark_16x9.mp4', poster: 'media/b_v9_dark_16x9.jpg', fit: 'contain' },
-    left: { type: 'video', src: 'media/a_dark_10slides.mp4', poster: 'media/a_dark_10slides.jpg', fit: 'contain' },
-    right: { type: 'video', src: 'media/c_luxury_black_gold.mp4', poster: 'media/c_luxury_black_gold.jpg', fit: 'contain' }
+    left: { type: 'video', src: 'media/a_dark_10slides_16x9.mp4', poster: 'media/a_dark_10slides_16x9.jpg', fit: 'contain' },
+    right: { type: 'video', src: 'media/c_luxury_black_gold_16x9.mp4', poster: 'media/c_luxury_black_gold_16x9.jpg', fit: 'contain' }
   };
 
   /* ---------- ES5 안전 유틸 ---------- */
