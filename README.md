@@ -1,7 +1,7 @@
 # 족찌 다산본점 · 무료 클라우드 DID (GitHub Pages)
 
 매장 3대 화면(가운데 · 왼쪽 · 오른쪽)에 동영상 메뉴판을 띄우는 **비용 0원 클라우드 DID**입니다.
-**A·B·C 3대 모두 매장 TV(1920×1080 · 16:9)에 좌우 여백 없이 꽉 차는 16:9 풀와이드**가 기본입니다 — 가운데 B는 v9 다크(밝은 버전도 있음), 왼쪽 A는 다크 10장, 오른쪽 C는 블랙&골드 고급형. 이전 4:3(1440×1080) 프리셋도 그대로 남아 있습니다.
+**A·B·C 3대 모두 매장 TV(1920×1080 · 16:9)에 좌우 여백 없이 꽉 차는 16:9 풀와이드**가 기본입니다 — 가운데 B는 대표메뉴 v10 다크(v9 다크·밝은 버전도 있음), 왼쪽 A는 다크 10장, 오른쪽 C는 블랙&골드 고급형. 이전 4:3(1440×1080) 프리셋도 그대로 남아 있습니다.
 GitHub Pages(공개 저장소, 무료)가 정적 파일을 24시간 송출하고, 매장 기기의 브라우저는 **60초마다 `config.json`** 을 확인해 바뀐 화면으로 부드럽게 전환합니다.
 
 - 상호: 족찌 다산본점 · 경기 남양주시 다산지금로 124-15 1층 101호 · 031-564-0050
@@ -16,7 +16,7 @@ GitHub Pages(공개 저장소, 무료)가 정적 파일을 24시간 송출하고
 | 화면 | 주소 | 기본 프리셋 |
 | --- | --- | --- |
 | 허브(미리보기) | `https://kaikim0714.github.io/jjokji-did/` | – |
-| 가운데 (센터) | `https://kaikim0714.github.io/jjokji-did/center.html` | `b_v9_dark_16x9` (16:9 풀와이드 다크) |
+| 가운데 (센터) | `https://kaikim0714.github.io/jjokji-did/center.html` | `b_v10_main_dark_16x9` (16:9 풀와이드 다크 · 대표메뉴) |
 | 왼쪽 (사이드) | `https://kaikim0714.github.io/jjokji-did/left.html` | `a_dark_10slides_16x9` (16:9 풀와이드 다크 10장) |
 | 오른쪽 (사이드) | `https://kaikim0714.github.io/jjokji-did/right.html` | `c_luxury_black_gold_16x9` (16:9 풀와이드 블랙&골드) |
 | 설정 | `https://kaikim0714.github.io/jjokji-did/config.json` | – |
@@ -41,15 +41,16 @@ jjokji-did/
 ├── right.html        # 오른쪽 화면 전용
 ├── player.js         # 공용 플레이어 (폴링·페이드 전환·배너·오류 복구·커서 숨김·전체화면)
 ├── config.json       # 화면 구성 · 폴링 주기 · 하단 공지 배너 · 프리셋 정의
-├── media/            # MP4 14종(16:9 4종 + 4:3 10종) + 미리보기 PNG 5종 · JPG 9종
+├── media/            # MP4 15종(16:9 5종 + 4:3 10종) + 미리보기 PNG 5종 · JPG 10종
 └── README.md         # 이 문서
 ```
 
-### media/ 목록 (30fps · H.264 · 오디오 없음 / 16:9 4종(가운데 B v9 2종 · 사이드 A·C)은 **1920×1080 · 16:9 · High · bt709**, 나머지는 1440×1080 · 4:3)
+### media/ 목록 (30fps · H.264 · 오디오 없음 / 16:9 5종(가운데 B v10 1종·v9 2종 · 사이드 A·C)은 **1920×1080 · 16:9 · High · bt709**, 나머지는 1440×1080 · 4:3)
 
 | 파일 | 용도 | 길이 | 크기 |
 | --- | --- | --- | --- |
-| `b_v9_dark_16x9.mp4` (+ `.jpg`) | 가운데 · **B 포토 매거진 v9 16:9 다크 (최종·기본)** | 10.1초 | 5.8MB |
+| `did_b_v10_main_dark_16x9.mp4` (+ `_poster.jpg`) | 가운데 · **B 대표메뉴 v10 16:9 다크 (최종·기본)** — 세트·족발·보쌈 대표메뉴만 | 10.1초 | 5.8MB |
+| `b_v9_dark_16x9.mp4` (+ `.jpg`) | 가운데 · B 포토 매거진 v9 16:9 다크 (이전) | 10.1초 | 5.8MB |
 | `b_v9_bright_16x9.mp4` (+ `.jpg`) | 가운데 · B 포토 매거진 v9 16:9 밝은 | 10.1초 | 5.7MB |
 | `b_photo_mag_v9.mp4` (+ `.jpg`) | 가운데 · B 포토 매거진 v9 (최종) | 10.1초 | 1.9MB |
 | `b_photo_mag_v9_dark.mp4` (+ `.jpg`) | 가운데 · B 포토 매거진 v9 다크 | 10.1초 | 1.9MB |
@@ -69,7 +70,8 @@ jjokji-did/
 - C DID 블랙&골드(16:9 최종): `downloads/jjokji-did-c-luxury-16x9-2027-01-02/` (`did_c_luxury_16x9.mp4`, 포스터는 `did_c_luxury_16x9_preview.png`에서 변환) · 소스 HTML/스크립트 `work/did-c-luxury-16x9/`
 - A DID 다크 10장(4:3 이전): `downloads/jjokji-did-a-dark-10slides-2027-01-01/` (`did_a_dark_10slides_4x3.mp4`)
 - C DID 블랙&골드(4:3 이전): `downloads/jjokji-did-c-luxury-2027-01-01/` (`did_c_luxury_4x3.mp4`)
-- 가운데 메뉴판(16:9 풀와이드 최종): `downloads/jjokji-menu-did-16x9-2027-01-01/` (`did_b_v9_dark_16x9.mp4`, `did_b_v9_bright_16x9.mp4`) · 소스 HTML/스크립트 `work/menu-did-16x9/`
+- 가운데 메뉴판(16:9 풀와이드 최종): `downloads/jjokji-menu-did-16x9-v10-2027-01-02/` (`did_b_v10_main_dark_16x9.mp4`, 포스터는 `did_b_v10_main_dark_16x9_preview.png`에서 변환) · 소스 HTML/스크립트 `work/did-b-v10-main-16x9/`
+- 가운데 메뉴판(16:9 v9 이전): `downloads/jjokji-menu-did-16x9-2027-01-01/` (`did_b_v9_dark_16x9.mp4`, `did_b_v9_bright_16x9.mp4`) · 소스 HTML/스크립트 `work/menu-did-16x9/`
 - 가운데 메뉴판(4:3 이전): `downloads/jjokji-menu-did-4x3-2027-01-01/` (`did_01_photo_mag_4x3_v9.mp4`, `did_01_photo_mag_4x3_v9_dark.mp4`, `did_01_photo_mag_4x3_v8.mp4`, `did_01_dark_glass_4x3.mp4`, `did_02_bento_bright_4x3.mp4`)
 - 사이드 3종: `downloads/jjokji-did-side-proposals-2027-01-01/` (`side_proposal_01_dark_glass.mp4`, `side_proposal_02_warm_hanji.mp4`, `side_proposal_03_retro_promo.mp4`)
 - 배포용 로컬 사본: `downloads/jjokji-did-cloud/`
@@ -112,11 +114,12 @@ jjokji-did/
 }
 ```
 
-### 프리셋 14종
+### 프리셋 15종
 
 | preset | 슬롯 | 설명 | 파일 |
 | --- | --- | --- | --- |
-| `b_v9_dark_16x9` | center | 가운데 · B 포토 매거진 v9 16:9 다크 (최종·기본) | `media/b_v9_dark_16x9.mp4` |
+| `b_v10_main_dark_16x9` | center | 가운데 · B 대표메뉴 v10 16:9 다크 (최종·기본) | `media/did_b_v10_main_dark_16x9.mp4` |
+| `b_v9_dark_16x9` | center | 가운데 · B 포토 매거진 v9 16:9 다크 (이전) | `media/b_v9_dark_16x9.mp4` |
 | `b_v9_bright_16x9` | center | 가운데 · B 포토 매거진 v9 16:9 밝은 (풀와이드) | `media/b_v9_bright_16x9.mp4` |
 | `b_photo_mag_v9` | center | 가운데 · B 포토 매거진 v9 4:3 (이전) | `media/b_photo_mag_v9.mp4` |
 | `b_photo_mag_v9_dark` | center | 가운데 · B 포토 매거진 v9 다크 4:3 (이전) | `media/b_photo_mag_v9_dark.mp4` |
