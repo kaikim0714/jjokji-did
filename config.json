@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "updatedAt": "2027-01-01T15:49:00+09:00",
+  "version": 4,
+  "updatedAt": "2027-01-01T16:27:00+09:00",
   "pollSeconds": 60,
   "screens": {
     "center": {
@@ -11,17 +11,17 @@
       "fit": "contain"
     },
     "left": {
-      "preset": "side_dark_glass",
+      "preset": "a_dark_10slides",
       "type": "video",
-      "src": "media/side_dark_glass.mp4",
-      "poster": "media/side_dark_glass.png",
+      "src": "media/a_dark_10slides.mp4",
+      "poster": "media/a_dark_10slides.jpg",
       "fit": "contain"
     },
     "right": {
-      "preset": "side_retro_promo",
+      "preset": "c_luxury_black_gold",
       "type": "video",
-      "src": "media/side_retro_promo.mp4",
-      "poster": "media/side_retro_promo.png",
+      "src": "media/c_luxury_black_gold.mp4",
+      "poster": "media/c_luxury_black_gold.jpg",
       "fit": "contain"
     }
   },
@@ -35,6 +35,8 @@
     "center_bento_bright": { "label": "가운데 · 모던 벤토 밝은 동영상 메뉴판", "slot": "center", "src": "media/center_bento_bright.mp4", "poster": "media/center_bento_bright.png" },
     "side_dark_glass": { "label": "사이드 · 다크 글래스 저녁 무드", "slot": "side", "src": "media/side_dark_glass.mp4", "poster": "media/side_dark_glass.png" },
     "side_warm_hanji": { "label": "사이드 · 따뜻한 한지 정성 무드", "slot": "side", "src": "media/side_warm_hanji.mp4", "poster": "media/side_warm_hanji.png" },
-    "side_retro_promo": { "label": "사이드 · 레트로 포장 프로모션 (4,000원 할인)", "slot": "side", "src": "media/side_retro_promo.mp4", "poster": "media/side_retro_promo.png" }
+    "side_retro_promo": { "label": "사이드 · 레트로 포장 프로모션 (4,000원 할인)", "slot": "side", "src": "media/side_retro_promo.mp4", "poster": "media/side_retro_promo.png" },
+    "a_dark_10slides": { "label": "사이드 · A 다크 10장 (갓 삶은 족발~메뉴·영업안내)", "slot": "side", "src": "media/a_dark_10slides.mp4", "poster": "media/a_dark_10slides.jpg" },
+    "c_luxury_black_gold": { "label": "사이드 · C 블랙&골드 고급형 (포장 4,000원 할인)", "slot": "side", "src": "media/c_luxury_black_gold.mp4", "poster": "media/c_luxury_black_gold.jpg" }
   }
 }

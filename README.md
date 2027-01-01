@@ -16,8 +16,8 @@ GitHub Pages(공개 저장소, 무료)가 정적 파일을 24시간 송출하고
 | --- | --- | --- |
 | 허브(미리보기) | `https://kaikim0714.github.io/jjokji-did/` | – |
 | 가운데 (센터) | `https://kaikim0714.github.io/jjokji-did/center.html` | `center_dark_glass` |
-| 왼쪽 (사이드) | `https://kaikim0714.github.io/jjokji-did/left.html` | `side_dark_glass` |
-| 오른쪽 (사이드) | `https://kaikim0714.github.io/jjokji-did/right.html` | `side_retro_promo` |
+| 왼쪽 (사이드) | `https://kaikim0714.github.io/jjokji-did/left.html` | `a_dark_10slides` |
+| 오른쪽 (사이드) | `https://kaikim0714.github.io/jjokji-did/right.html` | `c_luxury_black_gold` |
 | 설정 | `https://kaikim0714.github.io/jjokji-did/config.json` | – |
 
 `player.html?screen=center|left|right` 처럼 `?screen=` 파라미터로도 같은 플레이어를 열 수 있습니다.
@@ -40,7 +40,7 @@ jjokji-did/
 ├── right.html        # 오른쪽 화면 전용
 ├── player.js         # 공용 플레이어 (폴링·페이드 전환·배너·오류 복구·커서 숨김·전체화면)
 ├── config.json       # 화면 구성 · 폴링 주기 · 하단 공지 배너 · 프리셋 정의
-├── media/            # 4:3 MP4 5종 + 미리보기 PNG 5종
+├── media/            # 4:3 MP4 7종 + 미리보기 PNG 5종 · JPG 2종
 └── README.md         # 이 문서
 ```
 
@@ -53,8 +53,12 @@ jjokji-did/
 | `side_dark_glass.mp4` (+ `.png`) | 사이드 · 다크 글래스 저녁 무드 | 12.0초 | 6.5MB |
 | `side_warm_hanji.mp4` (+ `.png`) | 사이드 · 따뜻한 한지 정성 무드 | 12.0초 | 6.2MB |
 | `side_retro_promo.mp4` (+ `.png`) | 사이드 · 레트로 포장 프로모션 (4,000원 할인) | 12.0초 | 7.6MB |
+| `a_dark_10slides.mp4` (+ `.jpg`) | 사이드 · A 다크 10장 (갓 삶은 족발~메뉴·영업안내) | 36.0초 | 16.4MB |
+| `c_luxury_black_gold.mp4` (+ `.jpg`) | 사이드 · C 블랙&골드 고급형 (포장 4,000원 할인) | 12.0초 | 8.4MB |
 
 원본 소스:
+- A DID 다크 10장: `downloads/jjokji-did-a-dark-10slides-2027-01-01/` (`did_a_dark_10slides_4x3.mp4`, 포스터는 `slide_01.png`에서 변환)
+- C DID 블랙&골드: `downloads/jjokji-did-c-luxury-2027-01-01/` (`did_c_luxury_4x3.mp4`, 포스터는 `did_c_luxury_4x3_preview.png`에서 변환)
 - 가운데 메뉴판: `downloads/jjokji-menu-did-4x3-2027-01-01/` (`did_01_dark_glass_4x3.mp4`, `did_02_bento_bright_4x3.mp4`)
 - 사이드 3종: `downloads/jjokji-did-side-proposals-2027-01-01/` (`side_proposal_01_dark_glass.mp4`, `side_proposal_02_warm_hanji.mp4`, `side_proposal_03_retro_promo.mp4`)
 - 배포용 로컬 사본: `downloads/jjokji-did-cloud/`
@@ -97,7 +101,7 @@ jjokji-did/
 }
 ```
 
-### 프리셋 5종
+### 프리셋 7종
 
 | preset | 슬롯 | 설명 | 파일 |
 | --- | --- | --- | --- |
@@ -106,6 +110,8 @@ jjokji-did/
 | `side_dark_glass` | side | 사이드 · 다크 글래스 저녁 무드 | `media/side_dark_glass.mp4` |
 | `side_warm_hanji` | side | 사이드 · 따뜻한 한지 정성 무드 | `media/side_warm_hanji.mp4` |
 | `side_retro_promo` | side | 사이드 · 레트로 포장 프로모션 (4,000원 할인) | `media/side_retro_promo.mp4` |
+| `a_dark_10slides` | side | 사이드 · A 다크 10장 (갓 삶은 족발~메뉴·영업안내) | `media/a_dark_10slides.mp4` |
+| `c_luxury_black_gold` | side | 사이드 · C 블랙&골드 고급형 (포장 4,000원 할인) | `media/c_luxury_black_gold.mp4` |
 
 - `fit`: `contain`(기본, 전체 보임) · `cover`(가득 채움, 가장자리 잘림)
 - `pollSeconds`: 기본 60초 (최소 15초)
