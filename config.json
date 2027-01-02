@@ -1,6 +1,6 @@
 {
-  "version": 15,
-  "updatedAt": "2027-01-02T12:50:25+09:00",
+  "version": 16,
+  "updatedAt": "2027-01-02T12:54:04+09:00",
   "pollSeconds": 60,
   "screens": {
     "center": {
@@ -27,7 +27,7 @@
   },
   "banner": {
     "enabled": true,
-    "text": "족발 대(앞다리) 소진",
+    "text": "매주 일요일은 정기휴무입니다. 월요일에 또 갓 삶아 둘게요!",
     "style": "dark",
     "color": "white"
   },
