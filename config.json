@@ -1,6 +1,6 @@
 {
-  "version": 16,
-  "updatedAt": "2027-01-02T12:54:04+09:00",
+  "version": 17,
+  "updatedAt": "2027-01-02T13:00:00+09:00",
   "pollSeconds": 60,
   "screens": {
     "center": {

@@ -9,7 +9,9 @@
  * - 60초마다 config.json 폴링(XHR) → 버전/소스/배너 변경 시 페이드 전환
  * - config.json·MP4 실패 시에도 기본 포스터 유지, 좌상단에 작은 오류 텍스트(디버깅용)
  * - 커서 2초 후 자동 숨김, 화면 더블클릭 = 전체화면 토글
- * - 하단 공지(v15): 1920×1080 기준 높이 84px·글자 46px(800) 한 줄, 오른쪽→왼쪽 무한 마퀴(14~18초 1주기),
+ * - 하단 공지(v17): 뷰포트 높이(vh) 기준 — 배너 높이 14vh·글자 10.2vh(900)·line-height 14vh, 화면 높이로
+ *   픽셀을 다시 계산해 3대 TV 해상도가 달라도 같은 비율. 상단 골드 구분선·진한 배경.
+ *   CSS @keyframes/transform 을 쓰지 않고 setInterval(33ms) 로 left 픽셀을 직접 이동(무한 티커, innerWidth/12 px/s).
  *   글자색은 banner.color — white·gold·yellow·red·green 또는 #RRGGBB
  */
 (function () {
@@ -144,9 +146,17 @@
     pending: null,
     layers: [],
     bannerKey: '',
-    bannerDur: 0,
     bannerCopies: 0,
     bannerUnit: 0,
+    bannerTimer: null,
+    bannerActive: false,
+    bannerOffset: 0,
+    bannerLeft: 0,
+    bannerSpeed: 0,
+    bannerLast: 0,
+    bannerHeight: 0,
+    bannerFont: 0,
+    bannerGap: 0,
     cursorTimer: null,
     config: null
   };
@@ -168,18 +178,17 @@
     '.did-video::-webkit-media-controls-enclosure{display:none!important}',
     'body.did-hide-cursor,body.did-hide-cursor *{cursor:none!important}',
     '.did-banner{position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;overflow:hidden;',
-    '  height:84px;line-height:84px;white-space:nowrap;box-sizing:border-box;',
-    '  font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:800;',
-    '  font-size:46px;letter-spacing:.01em;pointer-events:none}',
+    '  height:14vh;line-height:14vh;white-space:nowrap;box-sizing:border-box;',
+    '  border-top:2px solid rgba(240,198,116,0.55);',
+    '  font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:900;',
+    '  font-size:10.2vh;letter-spacing:.01em;pointer-events:none}',
     '.did-banner.is-visible{display:block}',
-    '.did-banner.style-dark{background:rgba(10,8,6,.90);color:#FFFFFF}',
+    '.did-banner.style-dark{background:rgba(0,0,0,.92);color:#FFFFFF}',
     '.did-banner.style-light{background:rgba(250,246,238,.94);color:#1b140d}',
     '.did-banner.style-accent{background:rgba(214,48,30,.92);color:#FFFFFF}',
-    '.did-banner-track{display:inline-block;vertical-align:top;white-space:nowrap;height:84px;line-height:84px;',
-    '  -webkit-animation:did-marquee 16s linear infinite;animation:did-marquee 16s linear infinite}',
-    '.did-banner-text{display:inline-block;vertical-align:top;height:84px;line-height:84px;padding-right:140px}',
-    '@-webkit-keyframes did-marquee{from{-webkit-transform:translateX(0);transform:translateX(0)}to{-webkit-transform:translateX(-50%);transform:translateX(-50%)}}',
-    '@keyframes did-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}',
+    '.did-banner-track{position:absolute;top:0;left:0;display:block;white-space:nowrap;height:100%;',
+    '  -webkit-transform:none;transform:none}',
+    '.did-banner-text{display:inline-block;vertical-align:top;height:100%;padding-right:13vh;white-space:nowrap}',
     '#did-debug{position:fixed;top:4px;left:4px;z-index:99;display:none;max-width:60%;padding:3px 6px;',
     '  background:rgba(0,0,0,.55);color:#ffd24a;font:11px/1.35 monospace;white-space:pre-wrap;',
     '  pointer-events:none;border-radius:3px;text-align:left}'
@@ -548,11 +557,13 @@
     red: '#FF5A5A',
     green: '#7CFF8B'
   };
-  var BANNER_GAP_PX = 140;       // 문구와 다음 문구 사이 간격(.did-banner-text padding-right 와 같은 값)
-  var BANNER_SPEED_PX_S = 120;   // 읽기 좋은 흐름 속도(px/초)
-  var BANNER_MIN_S = 14;         // 1주기 최소 14초
-  var BANNER_MAX_S = 18;         // 1주기 최대 18초
-  var BANNER_MAX_COPIES = 12;    // 한 묶음 최대 복사 수
+  // v17: 뷰포트 높이(vh) 기준 비율 — TV 3대의 해상도·뷰포트가 달라도 같은 비율로 보이게 함
+  var BANNER_H_RATIO = 0.14;     // 배너 높이 = 화면 높이의 14% (1080p 151px)
+  var BANNER_F_RATIO = 0.102;    // 글자 크기 = 화면 높이의 10.2% (1080p 110px)
+  var BANNER_GAP_RATIO = 0.13;   // 문구 사이 간격 = 화면 높이의 13% (1080p 약 140px)
+  var BANNER_TRAVEL_S = 12;      // 화면 폭을 가로질러 지나가는 시간(초) → 속도 = innerWidth / 12 px/s
+  var BANNER_TICK_MS = 33;       // 약 30fps
+  var BANNER_MAX_COPIES = 20;    // 트랙에 붙이는 문구 최대 개수
 
   function resolveBannerColor(c) {
     if (typeof c !== 'string') return '';
@@ -568,56 +579,101 @@
     return '';
   }
 
-  function makeBannerSpan(text, dup) {
+  function viewportWidth() {
+    return window.innerWidth || document.documentElement.clientWidth || 1920;
+  }
+  function viewportHeight() {
+    return window.innerHeight || document.documentElement.clientHeight || 1080;
+  }
+
+  function makeBannerSpan(text, dup, gapPx) {
     var s = document.createElement('span');
     s.className = 'did-banner-text';
     s.textContent = text;
+    s.style.paddingRight = gapPx + 'px';
     if (dup) s.setAttribute('aria-hidden', 'true');
     return s;
   }
 
-  // 문구 길이와 화면 너비에 맞춰 복사본을 채운다.
-  // 트랙 = [앞 묶음 k개][뒤 묶음 k개] → translateX(-50%) 가 정확히 한 묶음 이동이라 이음매가 없다.
-  function buildBannerTrack(text) {
-    while (bannerTrack.firstChild) bannerTrack.removeChild(bannerTrack.firstChild);
-    bannerTrack.style.webkitAnimation = 'none';
-    bannerTrack.style.animation = 'none';
+  // 화면 높이에서 배너 높이·글자 크기·간격을 픽셀로 계산해 직접 지정
+  // (vh 를 무시하는 구형 삼성 TV 브라우저에서도 JS 가 px 로 다시 세팅 → 3대 모두 같은 비율)
+  function sizeBanner() {
+    var vh = viewportHeight();
+    var h = Math.round(vh * BANNER_H_RATIO);
+    var f = Math.round(vh * BANNER_F_RATIO);
+    var gap = Math.round(vh * BANNER_GAP_RATIO);
+    bannerEl.style.height = h + 'px';
+    bannerEl.style.lineHeight = h + 'px';
+    bannerEl.style.fontSize = f + 'px';
+    bannerTrack.style.height = h + 'px';
+    bannerTrack.style.lineHeight = h + 'px';
+    state.bannerHeight = h;
+    state.bannerFont = f;
+    state.bannerGap = gap;
+    return h;
+  }
 
-    var first = makeBannerSpan(text, false);
+  function stopBannerTicker() {
+    state.bannerActive = false;
+    if (state.bannerTimer) {
+      try { clearInterval(state.bannerTimer); } catch (e) {}
+      state.bannerTimer = null;
+    }
+  }
+
+  // 33ms 마다 left 픽셀을 직접 줄여 이동 — CSS 애니메이션·transform 없이 모든 스마트TV에서 움직임
+  function bannerTick() {
+    if (!state.bannerActive) return;
+    var now = new Date().getTime();
+    var dt = now - state.bannerLast;
+    state.bannerLast = now;
+    if (!(dt > 0)) dt = BANNER_TICK_MS;
+    if (dt > 250) dt = BANNER_TICK_MS; // 백그라운드였다가 돌아온 경우 폭주 방지
+    var unit = state.bannerUnit;
+    if (!(unit > 0)) return;
+    state.bannerOffset -= state.bannerSpeed * dt / 1000;
+    while (state.bannerOffset <= -unit) state.bannerOffset += unit;
+    var px = Math.round(state.bannerOffset);
+    state.bannerLeft = px;
+    bannerTrack.style.left = px + 'px';
+  }
+
+  function startBannerTicker() {
+    stopBannerTicker();
+    state.bannerActive = true;
+    state.bannerLast = new Date().getTime();
+    state.bannerTimer = setInterval(bannerTick, BANNER_TICK_MS);
+    bannerTick();
+  }
+
+  // 문구를 화면 폭보다 넉넉히 이어 붙이고, left 가 문구 한 개 너비(unit)에 닿으면 0으로 되돌리는 무한 티커
+  function buildBannerTrack(text) {
+    stopBannerTicker();
+    while (bannerTrack.firstChild) bannerTrack.removeChild(bannerTrack.firstChild);
+    bannerTrack.style.left = '0px';
+
+    sizeBanner();
+    var gap = state.bannerGap;
+
+    var first = makeBannerSpan(text, false, gap);
     bannerTrack.appendChild(first);
     var unit = first.offsetWidth || first.scrollWidth || 0;
-    if (!unit || unit < 1) unit = (BANNER_GAP_PX + 100);
+    if (!unit || unit < 1) unit = (gap + 100);
 
-    var view = bannerEl.clientWidth || window.innerWidth || document.documentElement.clientWidth || 1920;
-    var k = Math.ceil(view / unit);
-    if (k < 1) k = 1;
-    if (k > BANNER_MAX_COPIES) k = BANNER_MAX_COPIES;
+    var view = viewportWidth();
+    var copies = 1 + Math.ceil(view / unit); // 전체 트랙 너비가 unit + 화면 폭 이상 되도록
+    if (copies < 2) copies = 2;
+    if (copies > BANNER_MAX_COPIES) copies = BANNER_MAX_COPIES;
 
-    var i;
-    for (i = 1; i < k; i++) bannerTrack.appendChild(makeBannerSpan(text, true));
-    for (i = 0; i < k; i++) bannerTrack.appendChild(makeBannerSpan(text, true));
+    for (var i = 1; i < copies; i++) bannerTrack.appendChild(makeBannerSpan(text, true, gap));
 
-    var half = unit * k; // -50% 이동 거리(px) = 한 묶음 너비
-    var dur = half / BANNER_SPEED_PX_S;
-    if (dur < BANNER_MIN_S) dur = BANNER_MIN_S;
-    if (dur > BANNER_MAX_S) dur = BANNER_MAX_S;
-    dur = Math.round(dur * 10) / 10;
-
-    // 여기까지의 DOM 조작·offsetWidth 읽기로 레이아웃이 한 번 계산됐으므로 애니메이션이 처음부터 다시 시작된다
-    try {
-      bannerTrack.style.webkitAnimationName = 'did-marquee';
-      bannerTrack.style.animationName = 'did-marquee';
-      bannerTrack.style.webkitAnimationDuration = dur + 's';
-      bannerTrack.style.animationDuration = dur + 's';
-      bannerTrack.style.webkitAnimationTimingFunction = 'linear';
-      bannerTrack.style.animationTimingFunction = 'linear';
-      bannerTrack.style.webkitAnimationIterationCount = 'infinite';
-      bannerTrack.style.animationIterationCount = 'infinite';
-    } catch (eAni) {}
-
-    state.bannerDur = dur;
-    state.bannerCopies = k * 2;
     state.bannerUnit = unit;
+    state.bannerCopies = copies;
+    state.bannerOffset = 0;
+    state.bannerLeft = 0;
+    state.bannerSpeed = view / BANNER_TRAVEL_S; // px/초 — 1920이면 160px/s
+
+    startBannerTicker();
   }
 
   function applyBanner(banner) {
@@ -631,6 +687,7 @@
     state.bannerKey = key;
 
     if (!enabled) {
+      stopBannerTicker();
       bannerEl.className = 'did-banner';
       bannerEl.style.color = '';
       bannerEl.setAttribute('aria-hidden', 'true');
