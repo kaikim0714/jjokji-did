@@ -1,6 +1,6 @@
 {
-  "version": 13,
-  "updatedAt": "2027-01-02T10:13:30+09:00",
+  "version": 14,
+  "updatedAt": "2027-01-02T12:39:47+09:00",
   "pollSeconds": 60,
   "screens": {
     "center": {
@@ -26,8 +26,8 @@
     }
   },
   "banner": {
-    "enabled": false,
-    "text": "",
+    "enabled": true,
+    "text": "족발 대(앞다리) 소진",
     "style": "dark"
   },
   "presets": {
