@@ -1,7 +1,7 @@
 {
-  "version": 21,
-  "playerVersion": 19,
-  "updatedAt": "2027-01-02T14:15:03+09:00",
+  "version": 22,
+  "playerVersion": 20,
+  "updatedAt": "2027-01-02T14:17:14+09:00",
   "pollSeconds": 60,
   "screens": {
     "center": {
@@ -32,7 +32,8 @@
     "style": "dark",
     "color": "red",
     "size": "large",
-    "position": "bottom"
+    "position": "bottom",
+    "screens": ["left", "center", "right"]
   },
   "presets": {
     "center_dark_glass": { "label": "가운데 · 다크 글래스 동영상 메뉴판", "slot": "center", "src": "media/center_dark_glass.mp4", "poster": "media/center_dark_glass.png" },

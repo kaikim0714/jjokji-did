@@ -20,11 +20,14 @@
  *   뷰포트는 window.innerWidth/Height 와 documentElement.clientWidth/Height 중 큰 값으로 계산(구형 Tizen innerHeight 오작동 방지).
  *   v19: banner.size — normal(97px/69px) · large(151px/110px, 기본·생략) · xlarge(194px/143px) (1080p 기준).
  *   v19: banner.position — bottom(기본·생략, 하단) · middle(화면 정중앙 오버레이).
+ * - v22: banner.screens — 공지를 띄울 화면 선택(예: ["left","center","right"]).
+ *   배열이면 이 화면(window.DID_SCREEN, 주소 ?screen= 우선)이 그 안에 들어 있을 때만 배너를 표시하고,
+ *   없으면 배너를 숨기고 티커를 정지한다. 값이 없거나 배열이 아니면 기존처럼 3대 모두 표시(하위 호환).
  */
 (function () {
   'use strict';
 
-  var PLAYER_VERSION = 19;
+  var PLAYER_VERSION = 20;
 
   /* ---------- 기본값( config.json 을 읽기 전·실패해도 포스터를 즉시 띄우기 위함) ---------- */
   var DEFAULT_SCREENS = {
@@ -155,6 +158,8 @@
     pending: null,
     layers: [],
     bannerKey: '',
+    bannerAllowed: false,
+    bannerScreen: '',
     bannerColor: '',
     bannerSize: 'large',
     bannerPosition: 'bottom',
@@ -760,6 +765,18 @@
     startBannerTicker();
   }
 
+  // v22: banner.screens — 이 화면에 공지를 띄울지 결정
+  //  · 배열이면 현재 화면이 들어 있을 때만 허용, 비어 있으면 어디에도 표시하지 않음
+  //  · 없거나 배열이 아니면 3대 모두 표시(하위 호환)
+  function isBannerAllowedForScreen(screens, screenId) {
+    if (Object.prototype.toString.call(screens) !== '[object Array]') return true;
+    var want = String(screenId || '').toLowerCase();
+    for (var i = 0; i < screens.length; i++) {
+      if (String(screens[i] || '').toLowerCase() === want) return true;
+    }
+    return false;
+  }
+
   function applyBanner(banner) {
     banner = banner || {};
     var text = (typeof banner.text === 'string') ? banner.text.replace(/^\s+|\s+$/g, '') : '';
@@ -769,14 +786,25 @@
     var finalColor = colorHex || defaultBannerColor(style);
     var size = resolveBannerSize(banner.size);
     var pos = resolveBannerPosition(banner.position);
+    // v22: 이 화면이 banner.screens 에 들어 있을 때만 배너 표시
+    var screenId = window.DID_SCREEN || 'center';
+    if (params.screen) screenId = SCREEN; // 주소 ?screen= 이 있으면 그 화면 기준
+    screenId = String(screenId).toLowerCase();
+    var allowed = isBannerAllowedForScreen(banner.screens, screenId);
+    state.bannerScreen = screenId;
+    state.bannerAllowed = allowed;
+    enabled = enabled && allowed;
     // v19: 스타일·색상·크기·위치·문구·켜짐 상태가 모두 키에 들어가 하나만 바뀌어도 즉시 다시 그린다
-    var key = (enabled ? 'on' : 'off') + '|' + style + '|' + colorHex + '|' + size + '|' + pos + '|' + text;
+    // v22: 화면 허용 여부(allowed ? '1' : '0')도 키에 포함 — 리모컨에서 화면을 껐다 켜면 즉시 반영
+    var key = (enabled ? 'on' : 'off') + '|' + (allowed ? '1' : '0') + '|' + style + '|' + colorHex + '|' + size + '|' + pos + '|' + text;
     if (key === state.bannerKey) return;
     state.bannerKey = key;
 
     if (!enabled) {
+      // 꺼짐·문구 없음·이 화면 표시 대상 아님 → 배너 숨기고 티커 타이머 정지
       stopBannerTicker();
       bannerEl.className = 'did-banner';
+      bannerEl.style.display = 'none';
       bannerEl.style.color = '';
       if (bannerTrack) bannerTrack.style.color = '';
       state.bannerColor = '';
@@ -785,6 +813,7 @@
       return;
     }
 
+    bannerEl.style.display = '';
     bannerEl.className = 'did-banner style-' + style + ' is-visible';
     bannerEl.setAttribute('aria-hidden', 'false');
     state.bannerColor = finalColor;
