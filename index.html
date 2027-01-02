@@ -221,7 +221,7 @@
           <li><code class="inline">config.json</code> 의 <code class="inline">screens.center / left / right</code> 에서 원하는 <code class="inline">preset</code> 이름을 고르고, 같은 프리셋의 <code class="inline">src</code>·<code class="inline">poster</code> 를 넣습니다.</li>
           <li><code class="inline">version</code> 을 <b>1 올립니다</b> (예: 1 → 2). <code class="inline">updatedAt</code> 도 바꿔 주면 좋습니다.</li>
           <li>커밋 후 <code class="inline">git push</code> → GitHub Pages 반영(보통 수십 초) → 매장 화면은 60초 안에 자동 전환.</li>
-          <li>하단 공지를 띄우려면 <code class="inline">banner.enabled</code> 를 <code class="inline">true</code> 로, <code class="inline">text</code> 에 문구를, <code class="inline">style</code> 은 <code class="inline">dark</code>·<code class="inline">light</code>·<code class="inline">accent</code> 중 하나로.</li>
+          <li>하단 공지를 띄우려면 <code class="inline">banner.enabled</code> 를 <code class="inline">true</code> 로, <code class="inline">text</code> 에 문구를, <code class="inline">style</code> 은 <code class="inline">dark</code>·<code class="inline">light</code>·<code class="inline">accent</code> 중 하나로, 글자색 <code class="inline">color</code> 는 <code class="inline">white</code>·<code class="inline">gold</code>·<code class="inline">yellow</code>·<code class="inline">red</code>·<code class="inline">green</code> 또는 <code class="inline">#RRGGBB</code> 로.</li>
         </ol>
         <pre>{
   "version": 2,
@@ -238,7 +238,8 @@
   },
   "banner": { "enabled": true,
               "text": "오늘의 공지 — 포장 주문 4,000원 할인!",
-              "style": "dark" }
+              "style": "dark",
+              "color": "white" }
 }</pre>
       </div>
       <div>

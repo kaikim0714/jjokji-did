@@ -9,6 +9,8 @@
  * - 60초마다 config.json 폴링(XHR) → 버전/소스/배너 변경 시 페이드 전환
  * - config.json·MP4 실패 시에도 기본 포스터 유지, 좌상단에 작은 오류 텍스트(디버깅용)
  * - 커서 2초 후 자동 숨김, 화면 더블클릭 = 전체화면 토글
+ * - 하단 공지(v15): 1920×1080 기준 높이 84px·글자 46px(800) 한 줄, 오른쪽→왼쪽 무한 마퀴(14~18초 1주기),
+ *   글자색은 banner.color — white·gold·yellow·red·green 또는 #RRGGBB
  */
 (function () {
   'use strict';
@@ -142,6 +144,9 @@
     pending: null,
     layers: [],
     bannerKey: '',
+    bannerDur: 0,
+    bannerCopies: 0,
+    bannerUnit: 0,
     cursorTimer: null,
     config: null
   };
@@ -163,19 +168,16 @@
     '.did-video::-webkit-media-controls-enclosure{display:none!important}',
     'body.did-hide-cursor,body.did-hide-cursor *{cursor:none!important}',
     '.did-banner{position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;overflow:hidden;',
-    '  height:56px;line-height:56px;white-space:nowrap;box-sizing:border-box;',
-    '  font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:700;',
-    '  font-size:22px;font-size:clamp(18px,2.2vw,30px);letter-spacing:.01em;pointer-events:none}',
+    '  height:84px;line-height:84px;white-space:nowrap;box-sizing:border-box;',
+    '  font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:800;',
+    '  font-size:46px;letter-spacing:.01em;pointer-events:none}',
     '.did-banner.is-visible{display:block}',
-    '.did-banner.style-dark{background:rgba(8,8,8,.78);color:#fff}',
-    '.did-banner.style-light{background:rgba(250,246,238,.9);color:#1b140d}',
-    '.did-banner.style-accent{background:rgba(214,48,30,.9);color:#fff}',
-    '.did-banner-track{display:inline-block;vertical-align:top;white-space:nowrap;padding:0 28px;height:56px;line-height:56px}',
-    '.did-banner:not(.is-scroll) .did-banner-track{display:block;width:100%;padding:0 28px;text-align:center;box-sizing:border-box}',
-    '.did-banner:not(.is-scroll) .did-banner-text + .did-banner-text{display:none}',
-    '.did-banner:not(.is-scroll) .did-banner-text{padding-right:0}',
-    '.did-banner.is-scroll .did-banner-track{-webkit-animation:did-marquee 24s linear infinite;animation:did-marquee 24s linear infinite}',
-    '.did-banner-text{display:inline-block;padding-right:96px}',
+    '.did-banner.style-dark{background:rgba(10,8,6,.90);color:#FFFFFF}',
+    '.did-banner.style-light{background:rgba(250,246,238,.94);color:#1b140d}',
+    '.did-banner.style-accent{background:rgba(214,48,30,.92);color:#FFFFFF}',
+    '.did-banner-track{display:inline-block;vertical-align:top;white-space:nowrap;height:84px;line-height:84px;',
+    '  -webkit-animation:did-marquee 16s linear infinite;animation:did-marquee 16s linear infinite}',
+    '.did-banner-text{display:inline-block;vertical-align:top;height:84px;line-height:84px;padding-right:140px}',
     '@-webkit-keyframes did-marquee{from{-webkit-transform:translateX(0);transform:translateX(0)}to{-webkit-transform:translateX(-50%);transform:translateX(-50%)}}',
     '@keyframes did-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}',
     '#did-debug{position:fixed;top:4px;left:4px;z-index:99;display:none;max-width:60%;padding:3px 6px;',
@@ -230,7 +232,7 @@
   }
 
   /* ---------- DOM 준비 ---------- */
-  var stage, bannerEl, bannerTrack, bannerSpans = [];
+  var stage, bannerEl, bannerTrack;
 
   function ensureDom() {
     stage = document.getElementById('did-stage');
@@ -255,18 +257,15 @@
       bannerEl.setAttribute('aria-hidden', 'true');
       bannerTrack = document.createElement('div');
       bannerTrack.className = 'did-banner-track';
-      for (var i = 0; i < 2; i++) {
-        var s = document.createElement('span');
-        s.className = 'did-banner-text';
-        if (i === 1) s.setAttribute('aria-hidden', 'true');
-        bannerTrack.appendChild(s);
-        bannerSpans.push(s);
-      }
       bannerEl.appendChild(bannerTrack);
       document.body.appendChild(bannerEl);
     } else {
       bannerTrack = bannerEl.querySelector('.did-banner-track');
-      bannerSpans = Array.prototype.slice.call(bannerEl.querySelectorAll('.did-banner-text'));
+      if (!bannerTrack) {
+        bannerTrack = document.createElement('div');
+        bannerTrack.className = 'did-banner-track';
+        bannerEl.appendChild(bannerTrack);
+      }
     }
   }
 
@@ -541,17 +540,99 @@
   }
 
   /* ---------- 하단 공지 배너 ---------- */
+  // 배너 글자색 옵션 (banner.color) — 이름 또는 #RRGGBB 직접 지정
+  var BANNER_COLORS = {
+    white: '#FFFFFF',
+    gold: '#F0C674',
+    yellow: '#FFE14D',
+    red: '#FF5A5A',
+    green: '#7CFF8B'
+  };
+  var BANNER_GAP_PX = 140;       // 문구와 다음 문구 사이 간격(.did-banner-text padding-right 와 같은 값)
+  var BANNER_SPEED_PX_S = 120;   // 읽기 좋은 흐름 속도(px/초)
+  var BANNER_MIN_S = 14;         // 1주기 최소 14초
+  var BANNER_MAX_S = 18;         // 1주기 최대 18초
+  var BANNER_MAX_COPIES = 12;    // 한 묶음 최대 복사 수
+
+  function resolveBannerColor(c) {
+    if (typeof c !== 'string') return '';
+    var v = c.replace(/^\s+|\s+$/g, '');
+    if (!v) return '';
+    var named = BANNER_COLORS[v.toLowerCase()];
+    if (named) return named;
+    if (/^#[0-9a-fA-F]{6}$/.test(v)) return v.toUpperCase();
+    if (/^#[0-9a-fA-F]{3}$/.test(v)) {
+      var a = v.charAt(1), b = v.charAt(2), d = v.charAt(3);
+      return ('#' + a + a + b + b + d + d).toUpperCase();
+    }
+    return '';
+  }
+
+  function makeBannerSpan(text, dup) {
+    var s = document.createElement('span');
+    s.className = 'did-banner-text';
+    s.textContent = text;
+    if (dup) s.setAttribute('aria-hidden', 'true');
+    return s;
+  }
+
+  // 문구 길이와 화면 너비에 맞춰 복사본을 채운다.
+  // 트랙 = [앞 묶음 k개][뒤 묶음 k개] → translateX(-50%) 가 정확히 한 묶음 이동이라 이음매가 없다.
+  function buildBannerTrack(text) {
+    while (bannerTrack.firstChild) bannerTrack.removeChild(bannerTrack.firstChild);
+    bannerTrack.style.webkitAnimation = 'none';
+    bannerTrack.style.animation = 'none';
+
+    var first = makeBannerSpan(text, false);
+    bannerTrack.appendChild(first);
+    var unit = first.offsetWidth || first.scrollWidth || 0;
+    if (!unit || unit < 1) unit = (BANNER_GAP_PX + 100);
+
+    var view = bannerEl.clientWidth || window.innerWidth || document.documentElement.clientWidth || 1920;
+    var k = Math.ceil(view / unit);
+    if (k < 1) k = 1;
+    if (k > BANNER_MAX_COPIES) k = BANNER_MAX_COPIES;
+
+    var i;
+    for (i = 1; i < k; i++) bannerTrack.appendChild(makeBannerSpan(text, true));
+    for (i = 0; i < k; i++) bannerTrack.appendChild(makeBannerSpan(text, true));
+
+    var half = unit * k; // -50% 이동 거리(px) = 한 묶음 너비
+    var dur = half / BANNER_SPEED_PX_S;
+    if (dur < BANNER_MIN_S) dur = BANNER_MIN_S;
+    if (dur > BANNER_MAX_S) dur = BANNER_MAX_S;
+    dur = Math.round(dur * 10) / 10;
+
+    // 여기까지의 DOM 조작·offsetWidth 읽기로 레이아웃이 한 번 계산됐으므로 애니메이션이 처음부터 다시 시작된다
+    try {
+      bannerTrack.style.webkitAnimationName = 'did-marquee';
+      bannerTrack.style.animationName = 'did-marquee';
+      bannerTrack.style.webkitAnimationDuration = dur + 's';
+      bannerTrack.style.animationDuration = dur + 's';
+      bannerTrack.style.webkitAnimationTimingFunction = 'linear';
+      bannerTrack.style.animationTimingFunction = 'linear';
+      bannerTrack.style.webkitAnimationIterationCount = 'infinite';
+      bannerTrack.style.animationIterationCount = 'infinite';
+    } catch (eAni) {}
+
+    state.bannerDur = dur;
+    state.bannerCopies = k * 2;
+    state.bannerUnit = unit;
+  }
+
   function applyBanner(banner) {
     banner = banner || {};
     var text = (typeof banner.text === 'string') ? banner.text.replace(/^\s+|\s+$/g, '') : '';
     var enabled = banner.enabled === true && text !== '';
     var style = (banner.style === 'light' || banner.style === 'accent') ? banner.style : 'dark';
-    var key = enabled ? (style + '|' + text) : 'off';
+    var colorHex = resolveBannerColor(banner.color);
+    var key = enabled ? (style + '|' + colorHex + '|' + text) : 'off';
     if (key === state.bannerKey) return;
     state.bannerKey = key;
 
     if (!enabled) {
       bannerEl.className = 'did-banner';
+      bannerEl.style.color = '';
       bannerEl.setAttribute('aria-hidden', 'true');
       removeClass(document.body, 'did-has-banner');
       return;
@@ -559,17 +640,10 @@
 
     bannerEl.className = 'did-banner style-' + style + ' is-visible';
     bannerEl.setAttribute('aria-hidden', 'false');
-    if (bannerSpans[0]) bannerSpans[0].textContent = text;
-    if (bannerSpans[1]) bannerSpans[1].textContent = text;
+    if (colorHex) bannerEl.style.color = colorHex;
+    else bannerEl.style.color = '';
 
-    // 글자가 한 화면보다 길면 흐르는 티커로
-    var wide = false;
-    if (bannerSpans[0]) {
-      var limit = (bannerEl.clientWidth || window.innerWidth || 0) - 48;
-      wide = limit > 0 && bannerSpans[0].scrollWidth > limit;
-    }
-    if (wide) addClass(bannerEl, 'is-scroll');
-    else removeClass(bannerEl, 'is-scroll');
+    buildBannerTrack(text);
   }
 
   /* ---------- 설정 적용 ---------- */

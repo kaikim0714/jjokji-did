@@ -92,7 +92,7 @@ jjokji-did/
   - 버전이 바뀌면 `?v=<version>` 을 붙여 CDN 캐시를 우회하고 새 파일을 받습니다.
   - 확인에 실패하면(오프라인 등) **지금 화면을 그대로 유지** — 꺼지거나 검게 변하지 않음.
 - **오류 복구**: 영상 로드 실패 시 포스터 이미지를 유지하고 3초 → 6초 → … 최대 15초 간격으로 자동 재시도. 첫 로드부터 실패해도 포스터가 바로 보입니다.
-- **하단 공지 배너**: `banner.enabled === true` 이고 `banner.text` 가 있을 때만 표시. `style` 은 `dark` / `light` / `accent`. 문구가 한 화면보다 길면 자동으로 흐르는 티커.
+- **하단 공지 배너**: `banner.enabled === true` 이고 `banner.text` 가 있을 때만 표시. 1920×1080 기준 높이 84px · 글자 46px(굵기 800) 한 줄로 A·B·C 3대가 똑같이 보이며, 문구는 오른쪽에서 왼쪽으로 흐르는 무한 마퀴(1주기 14~18초, 약 120px/초)로 항상 표시됩니다. `style` 은 `dark` / `light` / `accent`, 글자색은 `color` 로 지정합니다.
 - **커서·전체화면**: 마우스 2초 정지 시 커서 숨김, 화면 더블클릭으로 전체화면 토글.
 
 ---
@@ -114,7 +114,7 @@ jjokji-did/
     "right":  { "preset": "side_dark_glass", "type": "video",
                 "src": "media/side_dark_glass.mp4", "poster": "media/side_dark_glass.png", "fit": "contain" }
   },
-  "banner": { "enabled": true, "text": "오늘의 공지 — 포장 주문 4,000원 할인!", "style": "dark" }
+  "banner": { "enabled": true, "text": "오늘의 공지 — 포장 주문 4,000원 할인!", "style": "dark", "color": "white" }
 }
 ```
 
@@ -144,6 +144,7 @@ jjokji-did/
 - `fit`: `contain`(기본, 전체 보임) · `cover`(가득 채움, 가장자리 잘림)
 - `pollSeconds`: 기본 60초 (최소 15초)
 - `banner.style`: `dark` · `light` · `accent`
+- `banner.color`: 글자색 — `white` `#FFFFFF`(기본, 색 미지정 시 흰색) · `gold` `#F0C674` · `yellow` `#FFE14D` · `red` `#FF5A5A` · `green` `#7CFF8B`, 또는 `#RRGGBB` 헥스 코드 직접 지정
 - 새 영상을 추가하려면 `media/` 에 mp4·png 를 넣고 `presets` 와 `screens` 에 항목을 추가합니다.
 
 ### 변경 반영 순서

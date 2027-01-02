@@ -1,6 +1,6 @@
 {
-  "version": 14,
-  "updatedAt": "2027-01-02T12:39:47+09:00",
+  "version": 15,
+  "updatedAt": "2027-01-02T12:50:25+09:00",
   "pollSeconds": 60,
   "screens": {
     "center": {
@@ -28,7 +28,8 @@
   "banner": {
     "enabled": true,
     "text": "족발 대(앞다리) 소진",
-    "style": "dark"
+    "style": "dark",
+    "color": "white"
   },
   "presets": {
     "center_dark_glass": { "label": "가운데 · 다크 글래스 동영상 메뉴판", "slot": "center", "src": "media/center_dark_glass.mp4", "poster": "media/center_dark_glass.png" },
