@@ -1,6 +1,7 @@
 {
-  "version": 18,
-  "updatedAt": "2027-01-02T13:05:00+09:00",
+  "version": 19,
+  "playerVersion": 19,
+  "updatedAt": "2027-01-02T13:58:06+09:00",
   "pollSeconds": 60,
   "screens": {
     "center": {
@@ -29,7 +30,9 @@
     "enabled": true,
     "text": "매주 일요일은 정기휴무입니다. 월요일에 또 갓 삶아 둘게요!",
     "style": "dark",
-    "color": "red"
+    "color": "red",
+    "size": "large",
+    "position": "bottom"
   },
   "presets": {
     "center_dark_glass": { "label": "가운데 · 다크 글래스 동영상 메뉴판", "slot": "center", "src": "media/center_dark_glass.mp4", "poster": "media/center_dark_glass.png" },

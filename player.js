@@ -13,9 +13,18 @@
  *   픽셀을 다시 계산해 3대 TV 해상도가 달라도 같은 비율. 상단 골드 구분선·진한 배경.
  *   CSS @keyframes/transform 을 쓰지 않고 setInterval(33ms) 로 left 픽셀을 직접 이동(무한 티커, innerWidth/12 px/s).
  *   글자색은 banner.color — white·gold·yellow·red·green 또는 #RRGGBB
+ * - v19(캐시 버스팅·강제 적용): HTML 의 player.js 에 ?v=20270102-19 를 붙여 구형 TV 캐시 무효화.
+ *   config.json 의 playerVersion 이 이 스크립트 PLAYER_VERSION 보다 크면 주소에 ?v=<playerVersion> 을 붙여
+ *   자동 강제 새로고침(이미 그 v 가 URL 에 있으면 무한 루프 방지를 위해 다시 로드하지 않음).
+ *   배너 색상·높이·글자 크기·굵기·줄높이는 bannerEl·trackEl·모든 항목에 인라인 스타일로 직접 주입(CSS 상속 의존 제거),
+ *   뷰포트는 window.innerWidth/Height 와 documentElement.clientWidth/Height 중 큰 값으로 계산(구형 Tizen innerHeight 오작동 방지).
+ *   v19: banner.size — normal(97px/69px) · large(151px/110px, 기본·생략) · xlarge(194px/143px) (1080p 기준).
+ *   v19: banner.position — bottom(기본·생략, 하단) · middle(화면 정중앙 오버레이).
  */
 (function () {
   'use strict';
+
+  var PLAYER_VERSION = 19;
 
   /* ---------- 기본값( config.json 을 읽기 전·실패해도 포스터를 즉시 띄우기 위함) ---------- */
   var DEFAULT_SCREENS = {
@@ -146,6 +155,10 @@
     pending: null,
     layers: [],
     bannerKey: '',
+    bannerColor: '',
+    bannerSize: 'large',
+    bannerPosition: 'bottom',
+    reloading: false,
     bannerCopies: 0,
     bannerUnit: 0,
     bannerTimer: null,
@@ -558,8 +571,13 @@
     green: '#7CFF8B'
   };
   // v17: 뷰포트 높이(vh) 기준 비율 — TV 3대의 해상도·뷰포트가 달라도 같은 비율로 보이게 함
-  var BANNER_H_RATIO = 0.14;     // 배너 높이 = 화면 높이의 14% (1080p 151px)
-  var BANNER_F_RATIO = 0.102;    // 글자 크기 = 화면 높이의 10.2% (1080p 110px)
+  // v19: banner.size — normal / large(기본·생략) / xlarge
+  var BANNER_SIZES = {
+    normal: { h: 0.09, f: 0.064 },   // 1080p 97px 바 / 69px 글자
+    large: { h: 0.14, f: 0.102 },    // 1080p 151px 바 / 110px 글자
+    xlarge: { h: 0.18, f: 0.132 }    // 1080p 194px 바 / 143px 글자
+  };
+  var BANNER_DEFAULT_SIZE = 'large';
   var BANNER_GAP_RATIO = 0.13;   // 문구 사이 간격 = 화면 높이의 13% (1080p 약 140px)
   var BANNER_TRAVEL_S = 12;      // 화면 폭을 가로질러 지나가는 시간(초) → 속도 = innerWidth / 12 px/s
   var BANNER_TICK_MS = 33;       // 약 30fps
@@ -579,38 +597,102 @@
     return '';
   }
 
+  // v19: 구형 Tizen 에서 innerHeight 가 0 이거나 작게 보고되는 경우를 대비해 documentElement 와 비교해 큰 값을 쓴다
   function viewportWidth() {
-    return window.innerWidth || document.documentElement.clientWidth || 1920;
+    var w = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
+    return w || 1920;
   }
   function viewportHeight() {
-    return window.innerHeight || document.documentElement.clientHeight || 1080;
+    var h = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+    return h || 1080;
   }
 
-  function makeBannerSpan(text, dup, gapPx) {
+  function resolveBannerSize(s) {
+    if (typeof s !== 'string') return BANNER_DEFAULT_SIZE;
+    var v = s.replace(/^\s+|\s+$/g, '').toLowerCase();
+    if (v && BANNER_SIZES[v]) return v;
+    return BANNER_DEFAULT_SIZE;
+  }
+
+  function resolveBannerPosition(p) {
+    if (typeof p !== 'string') return 'bottom';
+    var v = p.replace(/^\s+|\s+$/g, '').toLowerCase();
+    if (v === 'middle') return 'middle';
+    return 'bottom';
+  }
+
+  function defaultBannerColor(style) {
+    return style === 'light' ? '#1B140D' : '#FFFFFF';
+  }
+
+  function makeBannerSpan(text, dup, gapPx, colorHex) {
     var s = document.createElement('span');
-    s.className = 'did-banner-text';
+    s.className = 'did-banner-text did-banner-item';
     s.textContent = text;
     s.style.paddingRight = gapPx + 'px';
+    s.style.color = colorHex || '#FFFFFF';
+    s.style.fontWeight = '900';
     if (dup) s.setAttribute('aria-hidden', 'true');
     return s;
+  }
+
+  // v19: 모든 배너 항목에 글자 크기·줄높이·굵기·색상을 인라인으로 직접 주입 (CSS 상속 의존 제거)
+  function paintBannerItems() {
+    if (!bannerEl) return;
+    var h = state.bannerHeight;
+    var f = state.bannerFont;
+    var c = state.bannerColor || '#FFFFFF';
+    var els = bannerEl.querySelectorAll('.did-banner-item, .did-banner-text');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (h > 0) {
+        el.style.height = h + 'px';
+        el.style.lineHeight = h + 'px';
+      }
+      if (f > 0) el.style.fontSize = f + 'px';
+      el.style.fontWeight = '900';
+      el.style.color = c;
+    }
   }
 
   // 화면 높이에서 배너 높이·글자 크기·간격을 픽셀로 계산해 직접 지정
   // (vh 를 무시하는 구형 삼성 TV 브라우저에서도 JS 가 px 로 다시 세팅 → 3대 모두 같은 비율)
   function sizeBanner() {
     var vh = viewportHeight();
-    var h = Math.round(vh * BANNER_H_RATIO);
-    var f = Math.round(vh * BANNER_F_RATIO);
+    var sz = BANNER_SIZES[state.bannerSize] || BANNER_SIZES[BANNER_DEFAULT_SIZE];
+    var h = Math.round(vh * sz.h);
+    var f = Math.round(vh * sz.f);
     var gap = Math.round(vh * BANNER_GAP_RATIO);
     bannerEl.style.height = h + 'px';
     bannerEl.style.lineHeight = h + 'px';
     bannerEl.style.fontSize = f + 'px';
     bannerTrack.style.height = h + 'px';
     bannerTrack.style.lineHeight = h + 'px';
+    bannerTrack.style.fontSize = f + 'px';
     state.bannerHeight = h;
     state.bannerFont = f;
     state.bannerGap = gap;
+    layoutBannerPosition();
+    paintBannerItems();
     return h;
+  }
+
+  // v19: banner.position — bottom(하단) 또는 middle(화면 정중앙) 로 배너 위치·구분선을 직접 지정
+  function layoutBannerPosition() {
+    if (!bannerEl) return;
+    var vh = viewportHeight();
+    var h = state.bannerHeight || 0;
+    if (state.bannerPosition === 'middle') {
+      bannerEl.style.bottom = 'auto';
+      bannerEl.style.top = Math.round((vh - h) / 2) + 'px';
+      bannerEl.style.borderTop = '2px solid rgba(240,198,116,0.65)';
+      bannerEl.style.borderBottom = '2px solid rgba(240,198,116,0.65)';
+    } else {
+      bannerEl.style.top = 'auto';
+      bannerEl.style.bottom = '0px';
+      bannerEl.style.borderTop = '2px solid rgba(240,198,116,0.55)';
+      bannerEl.style.borderBottom = 'none';
+    }
   }
 
   function stopBannerTicker() {
@@ -655,7 +737,8 @@
     sizeBanner();
     var gap = state.bannerGap;
 
-    var first = makeBannerSpan(text, false, gap);
+    var colorHex = state.bannerColor || '#FFFFFF';
+    var first = makeBannerSpan(text, false, gap, colorHex);
     bannerTrack.appendChild(first);
     var unit = first.offsetWidth || first.scrollWidth || 0;
     if (!unit || unit < 1) unit = (gap + 100);
@@ -665,7 +748,8 @@
     if (copies < 2) copies = 2;
     if (copies > BANNER_MAX_COPIES) copies = BANNER_MAX_COPIES;
 
-    for (var i = 1; i < copies; i++) bannerTrack.appendChild(makeBannerSpan(text, true, gap));
+    for (var i = 1; i < copies; i++) bannerTrack.appendChild(makeBannerSpan(text, true, gap, colorHex));
+    paintBannerItems();
 
     state.bannerUnit = unit;
     state.bannerCopies = copies;
@@ -682,7 +766,11 @@
     var enabled = banner.enabled === true && text !== '';
     var style = (banner.style === 'light' || banner.style === 'accent') ? banner.style : 'dark';
     var colorHex = resolveBannerColor(banner.color);
-    var key = enabled ? (style + '|' + colorHex + '|' + text) : 'off';
+    var finalColor = colorHex || defaultBannerColor(style);
+    var size = resolveBannerSize(banner.size);
+    var pos = resolveBannerPosition(banner.position);
+    // v19: 스타일·색상·크기·위치·문구·켜짐 상태가 모두 키에 들어가 하나만 바뀌어도 즉시 다시 그린다
+    var key = (enabled ? 'on' : 'off') + '|' + style + '|' + colorHex + '|' + size + '|' + pos + '|' + text;
     if (key === state.bannerKey) return;
     state.bannerKey = key;
 
@@ -690,6 +778,8 @@
       stopBannerTicker();
       bannerEl.className = 'did-banner';
       bannerEl.style.color = '';
+      if (bannerTrack) bannerTrack.style.color = '';
+      state.bannerColor = '';
       bannerEl.setAttribute('aria-hidden', 'true');
       removeClass(document.body, 'did-has-banner');
       return;
@@ -697,8 +787,12 @@
 
     bannerEl.className = 'did-banner style-' + style + ' is-visible';
     bannerEl.setAttribute('aria-hidden', 'false');
-    if (colorHex) bannerEl.style.color = colorHex;
-    else bannerEl.style.color = '';
+    state.bannerColor = finalColor;
+    state.bannerSize = size;
+    state.bannerPosition = pos;
+    // v19: 색상을 CSS 클래스 상속에 맡기지 않고 배너·트랙·모든 항목에 #RRGGBB 로 직접 주입
+    bannerEl.style.color = finalColor;
+    if (bannerTrack) bannerTrack.style.color = finalColor;
 
     buildBannerTrack(text);
   }
@@ -724,7 +818,23 @@
 
   function applyConfig(cfg) {
     if (!cfg || typeof cfg !== 'object') return;
+    if (state.reloading) return;
     state.config = cfg;
+
+    // v19: config.json 의 playerVersion 이 이 플레이어보다 새로우면 캐시를 건너뛰고 강제 새로고침
+    // (주소에 이미 같은 ?v=<playerVersion> 이 있으면 무한 루프 방지를 위해 다시 로드하지 않음)
+    var cfgPv = Number(cfg.playerVersion);
+    if (isFinite(cfgPv) && cfgPv > PLAYER_VERSION) {
+      if (String(params.v || '') !== String(cfgPv)) {
+        state.reloading = true;
+        try {
+          window.location.replace(window.location.pathname + '?v=' + cfgPv + '&t=' + (new Date().getTime()));
+        } catch (eReload) {
+          state.reloading = false;
+        }
+        return;
+      }
+    }
 
     var secs = Number(cfg.pollSeconds);
     if (isFinite(secs) && secs * 1000 >= MIN_POLL_MS) state.pollMs = Math.round(secs * 1000);
@@ -856,6 +966,7 @@
   // 디버그·확인용 (앱에서는 쓰지 않음)
   window.__DID__ = {
     screen: SCREEN,
+    version: PLAYER_VERSION,
     get state() { return state; },
     poll: poll
   };
