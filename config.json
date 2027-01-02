@@ -1,13 +1,13 @@
 {
-  "version": 12,
-  "updatedAt": "2027-01-02T08:30:30+09:00",
+  "version": 13,
+  "updatedAt": "2027-01-02T10:13:30+09:00",
   "pollSeconds": 60,
   "screens": {
     "center": {
-      "preset": "b_v10_main_dark_16x9",
+      "preset": "b_v11_lunch_dark_16x9",
       "type": "video",
-      "src": "media/did_b_v10_main_dark_16x9.mp4",
-      "poster": "media/did_b_v10_main_dark_16x9_poster.jpg",
+      "src": "media/did_b_v11_lunch_dark_16x9.mp4",
+      "poster": "media/did_b_v11_lunch_dark_16x9_poster.jpg",
       "fit": "contain"
     },
     "left": {
@@ -46,6 +46,8 @@
     "b_v9_bright_16x9": { "label": "가운데 · B 포토 매거진 v9 16:9 밝은 (풀와이드)", "slot": "center", "src": "media/b_v9_bright_16x9.mp4", "poster": "media/b_v9_bright_16x9.jpg" },
     "b_v9_dark_16x9": { "label": "가운데 · B 포토 매거진 v9 16:9 다크 (최종·기본)", "slot": "center", "src": "media/b_v9_dark_16x9.mp4", "poster": "media/b_v9_dark_16x9.jpg" },
     "b_v10_main_dark_16x9": { "label": "가운데 · B 대표메뉴 v10 16:9 다크 (최종·기본)", "slot": "center", "src": "media/did_b_v10_main_dark_16x9.mp4", "poster": "media/did_b_v10_main_dark_16x9_poster.jpg" },
-    "b_v10_main_bright_16x9": { "label": "B DID v10 대표메뉴 (화이트 · 16:9)", "slot": "center", "src": "media/did_b_v10_main_bright_16x9.mp4", "poster": "media/did_b_v10_main_bright_16x9_poster.jpg" }
+    "b_v10_main_bright_16x9": { "label": "B DID v10 대표메뉴 (화이트 · 16:9)", "slot": "center", "src": "media/did_b_v10_main_bright_16x9.mp4", "poster": "media/did_b_v10_main_bright_16x9_poster.jpg" },
+    "b_v11_lunch_dark_16x9": { "label": "가운데 · B 대표메뉴+점심 v11 16:9 다크 (최종·기본)", "slot": "center", "src": "media/did_b_v11_lunch_dark_16x9.mp4", "poster": "media/did_b_v11_lunch_dark_16x9_poster.jpg" },
+    "b_v11_lunch_bright_16x9": { "label": "가운데 · B 대표메뉴+점심 v11 16:9 화이트", "slot": "center", "src": "media/did_b_v11_lunch_bright_16x9.mp4", "poster": "media/did_b_v11_lunch_bright_16x9_poster.jpg" }
   }
 }
